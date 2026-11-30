@@ -56,7 +56,7 @@ describe("DelAktivPlanMedLegeEllerNav", () => {
   }
 
   describe("Initial rendering", () => {
-    test("renders heading and description", () => {
+    test("renders heading, description and info message", () => {
       renderComponent();
 
       expect(
@@ -70,6 +70,14 @@ describe("DelAktivPlanMedLegeEllerNav", () => {
         screen.getByText(
           /Det er et krav om å dele oppfølgingsplanen med fastlegen innen de første 4 ukene av sykefraværsperioden./i,
         ),
+      ).toBeInTheDocument();
+
+      expect(
+        screen.getByText(/Del planen på nytt hver gang dere endrer den/i),
+      ).toBeInTheDocument();
+
+      expect(
+        screen.getByText(/Da ser fastlegen og Nav hva dere har endret/i),
       ).toBeInTheDocument();
     });
 

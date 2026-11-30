@@ -7,6 +7,7 @@ import {
   Checkbox,
   ErrorSummary,
   Heading,
+  InfoCard,
   InlineMessage,
 } from "@navikt/ds-react";
 import { type RefObject, useRef, useState } from "react";
@@ -28,6 +29,9 @@ const tekster = {
     "Hensikten er at fastlegen har innsikt i arbeidssituasjonen før neste konsultasjon med den som er sykmeldt.",
   veilederHjelpetekst:
     "Hensikten er at Nav har riktig informasjon for å bidra på best mulig måte i sykefraværet.",
+  delPaaNyttHverGangTittel: "Del planen på nytt hver gang dere endrer den",
+  delPaaNyttHverGangBeskrivelse:
+    "Da ser fastlegen og Nav hva dere har endret, og hvordan tilretteleggingen og oppfølgingen på arbeidsplassen utvikler seg.",
 } as const;
 
 interface RecipientSectionProps {
@@ -138,6 +142,17 @@ function DelAktivPlanMedLegeEllerNav({ planId }: Props) {
         {tekster.overskrift}
       </Heading>
       <BodyLong>{tekster.beskrivelse}</BodyLong>
+
+      <InfoCard data-color="brand-beige" className="my-4 sm:my-6">
+        <InfoCard.Header>
+          <InfoCard.Title as="h3">
+            {tekster.delPaaNyttHverGangTittel}
+          </InfoCard.Title>
+        </InfoCard.Header>
+        <InfoCard.Content>
+          {tekster.delPaaNyttHverGangBeskrivelse}
+        </InfoCard.Content>
+      </InfoCard>
 
       <form action={handleSubmit}>
         {sentToFastlege ? (
