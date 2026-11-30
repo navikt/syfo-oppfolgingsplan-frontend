@@ -32,6 +32,7 @@ export const RuntimeErrorEvent = {
   OPPFOLGINGSPLAN_UTKAST_FRA_AKTIV_PLAN_FAILED:
     "oppfolgingsplan_utkast_fra_aktiv_plan_failed",
   OPPFOLGINGSPLAN_UTKAST_DELETE_FAILED: "oppfolgingsplan_utkast_delete_failed",
+  LUMI_FEEDBACK_SUBMIT_FAILED: "lumi_feedback_submit_failed",
   TILTAKSPAKKEVURDERING_FETCH_FAILED: "tiltakspakkevurdering_fetch_failed",
 } as const;
 
@@ -77,6 +78,7 @@ export const RuntimeErrorOperation = {
   OPPFOLGINGSPLAN_UTKAST_FRA_AKTIV_PLAN:
     "oppfolgingsplan_utkast_fra_aktiv_plan",
   OPPFOLGINGSPLAN_UTKAST_DELETE: "oppfolgingsplan_utkast_delete",
+  LUMI_FEEDBACK_SUBMIT: "lumi_feedback_submit",
   TILTAKSPAKKEVURDERING_FETCH: "tiltakspakkevurdering_fetch",
 } as const;
 
@@ -117,6 +119,8 @@ export const runtimeErrorOperationByEvent = {
     RuntimeErrorOperation.OPPFOLGINGSPLAN_UTKAST_FRA_AKTIV_PLAN,
   [RuntimeErrorEvent.OPPFOLGINGSPLAN_UTKAST_DELETE_FAILED]:
     RuntimeErrorOperation.OPPFOLGINGSPLAN_UTKAST_DELETE,
+  [RuntimeErrorEvent.LUMI_FEEDBACK_SUBMIT_FAILED]:
+    RuntimeErrorOperation.LUMI_FEEDBACK_SUBMIT,
   [RuntimeErrorEvent.TILTAKSPAKKEVURDERING_FETCH_FAILED]:
     RuntimeErrorOperation.TILTAKSPAKKEVURDERING_FETCH,
 } satisfies Record<RuntimeErrorEvent, RuntimeErrorOperation>;

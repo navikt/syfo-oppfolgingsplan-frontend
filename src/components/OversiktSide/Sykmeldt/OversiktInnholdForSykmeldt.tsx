@@ -8,6 +8,7 @@ import {
   getSMAktivPlanHref,
   getSMTidligerePlanHref,
 } from "@/common/route-hrefs";
+import { UnntakLumiSurvey } from "@/components/LumiSurvey/UnntakLumiSurvey";
 import PlanIkkeNodvendigInnslag from "@/components/OversiktSide/PlanListe/PlanIkkeNodvendigInnslag";
 import AktivPlanLinkCard from "@/components/OversiktSide/PlanListe/PlanLinkCard/AktivPlanLinkCard";
 import TidligerePlanLinkCard from "@/components/OversiktSide/PlanListe/PlanLinkCard/TidligerePlanLinkCard";
@@ -18,31 +19,32 @@ import type { SykmeldtPlanoversikt } from "@/server/fetchData/sykmeldt/lagSykmel
 import {
   DetteKanDuBidraMed,
   ForberedelseTilSamtale,
-  type ForberedelseTilSamtaleVariant,
 } from "./SykmeldtInformasjon";
 import { SykmeldtIntroduksjon } from "./SykmeldtOversiktIntroduksjon";
 
 export default async function OversiktInnholdForSykmeldt() {
   const oversikt = await hentSykmeldtPlanoversikt();
+  const harUnntak = harGjeldendeUnntak(oversikt);
 
   return (
     <>
       <SykmeldtIntroduksjon />
       <DetteKanDuBidraMed />
       <SykmeldtPlanListe oversikt={oversikt} />
-      <ForberedelseTilSamtale variant={finnForberedelseVariant(oversikt)} />
+      <ForberedelseTilSamtale
+        variant={harUnntak ? "gjeldende-unntak" : "standard"}
+      />
+      {harUnntak && <UnntakLumiSurvey />}
     </>
   );
 }
 
-function finnForberedelseVariant({
+function harGjeldendeUnntak({
   gjeldendeHendelser,
-}: SykmeldtPlanoversikt): ForberedelseTilSamtaleVariant {
+}: SykmeldtPlanoversikt): boolean {
   return gjeldendeHendelser.some(
     ({ hendelse }) => hendelse.type === "PLAN_IKKE_NODVENDIG",
-  )
-    ? "gjeldende-unntak"
-    : "standard";
+  );
 }
 
 function SykmeldtPlanListe({
