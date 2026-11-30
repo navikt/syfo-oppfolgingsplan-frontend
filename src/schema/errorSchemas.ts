@@ -19,6 +19,7 @@ export const backendErrorTypeSchema = z.enum([
   "ILLEGAL_ARGUMENT",
   "BAD_REQUEST",
   "LEGE_NOT_FOUND",
+  "NARMESTE_LEDER_NOT_FOUND",
   "PLAN_NOT_FOUND",
   "SYKMELDT_NOT_FOUND",
   "CONFLICT",

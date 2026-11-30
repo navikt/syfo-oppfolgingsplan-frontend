@@ -4,6 +4,7 @@ import { Box, GlobalAlert, HStack, Select, VStack } from "@navikt/ds-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
+  DEMO_FORESPORSEL_OM_PLAN_COOKIE,
   DEMO_SCENARIO_COOKIE,
   DEMO_TILTAKSPAKKE_VARIANT_COOKIE,
   DEMO_TILTAKSPAKKE_VARIANT_OPTIONS,
@@ -43,6 +44,9 @@ export function DemoBanner({
     document.cookie = `${DEMO_SCENARIO_COOKIE}=${nextScenario}; path=/; SameSite=Lax${secure}`;
     // biome-ignore lint/suspicious/noDocumentCookie: task requires document.cookie to support current local/demo flow
     document.cookie = `${DEMO_TILTAKSPAKKE_VARIANT_COOKIE}=${nextVariant}; path=/; SameSite=Lax${secure}`;
+    // A new selection starts without the demo forespørsel om plan.
+    // biome-ignore lint/suspicious/noDocumentCookie: task requires document.cookie to support current local/demo flow
+    document.cookie = `${DEMO_FORESPORSEL_OM_PLAN_COOKIE}=; path=/; max-age=0; SameSite=Lax${secure}`;
 
     startTransition(() => {
       router.refresh();

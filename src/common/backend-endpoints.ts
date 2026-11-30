@@ -44,3 +44,6 @@ export const getEndpointPDFForAG = (
 
 export const getEndpointFlaggskipetVurdering = () =>
   `${getServerEnv().FLAGGSKIPET_HOST}/api/v1/tiltakspakker/vurdering`;
+
+export const getEndpointForesporselOmPlanForSM = () =>
+  `${getServerEnv().SYFO_OPPFOLGINGSPLAN_BACKEND_HOST}/api/v1/sykmeldt/oppfolgingsplaner/foresporsel`;
