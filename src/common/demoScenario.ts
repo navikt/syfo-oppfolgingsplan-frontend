@@ -1,5 +1,6 @@
 export const DEMO_SCENARIO_COOKIE = "demo-scenario";
 export const DEMO_TILTAKSPAKKE_VARIANT_COOKIE = "demo-tiltakspakke-variant";
+export const DEMO_FORESPORSEL_OM_PLAN_COOKIE = "demo-foresporsel-om-plan";
 
 const VALID_SCENARIOS = [
   "tom",

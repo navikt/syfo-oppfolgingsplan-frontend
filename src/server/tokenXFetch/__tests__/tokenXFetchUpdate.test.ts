@@ -187,6 +187,11 @@ describe("tokenXFetchUpdateWithResponse", () => {
         RuntimeErrorEvent.OPPFOLGINGSPLAN_ARBEIDSGIVER_OVERSIKT_FETCH_FAILED,
       expectedErrorCode: "SYKMELDT_NOT_FOUND" as const,
     },
+    {
+      expectedEventType:
+        RuntimeErrorEvent.OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT_FAILED,
+      expectedErrorCode: "NARMESTE_LEDER_NOT_FOUND" as const,
+    },
   ])(
     "keeps expected $expectedErrorCode for its domain operation at info level",
     async ({ expectedEventType, expectedErrorCode }) => {
