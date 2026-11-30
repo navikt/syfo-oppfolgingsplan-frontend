@@ -43,16 +43,20 @@ const feedbackSchema = z.object({
     fields: z.tuple([textField]),
   }),
   answers: z.tuple([
-    textField.extend({
-      question: z.object({ label: z.string() }),
-      value: z.object({
-        type: z.literal("text"),
-        text: z
-          .string()
-          .max(sporsmal.maxLength)
-          .refine((text) => text.trim().length > 0),
-      }),
-    }),
+    textField
+      .extend({
+        value: z.object({
+          type: z.literal("text"),
+          text: z
+            .string()
+            .max(sporsmal.maxLength)
+            .refine((text) => text.trim().length > 0),
+        }),
+      })
+      .transform((answer) => ({
+        ...answer,
+        question: { label: sporsmal.prompt },
+      })),
   ]),
 });
 const responseSchema = z.object({ id: z.string().min(1) });

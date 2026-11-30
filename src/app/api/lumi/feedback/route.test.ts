@@ -1,6 +1,9 @@
 import type { LumiSurveyTransportPayload } from "@navikt/lumi-survey";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { unntakSurveyId } from "@/components/LumiSurvey/unntakSurvey";
+import {
+  unntakSurvey,
+  unntakSurveyId,
+} from "@/components/LumiSurvey/unntakSurvey";
 import {
   IdPortenTokenValidationError,
   TokenXExchangeError,
@@ -41,7 +44,7 @@ const feedback = {
     {
       fieldId: "sporsmal",
       fieldType: "TEXT",
-      question: { label: "Hvordan opplevde du beskjeden?" },
+      question: { label: unntakSurvey.pages[0].questions[0].prompt },
       value: { type: "text", text: "Beskjeden var tydelig." },
     },
   ],
@@ -101,6 +104,12 @@ describe("POST /api/lumi/feedback", () => {
       const request = feedbackRequest(
         JSON.stringify({
           ...feedback,
+          answers: [
+            {
+              ...feedback.answers[0],
+              question: { label: "Spørsmålslabel fra klienten" },
+            },
+          ],
           context: { url: "https://www.nav.no/syk/oppfolgingsplan/sykmeldt" },
         }),
       );
