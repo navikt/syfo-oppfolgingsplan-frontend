@@ -281,6 +281,29 @@ describe("DelAktivPlanMedLegeEllerNav", () => {
       });
     });
 
+    test("shows an error and keeps the checkbox when sharing fails before the server responds", async () => {
+      const user = userEvent.setup();
+      delMedLegeSpy.mockRejectedValueOnce(
+        new Error("An unexpected response was received from the server."),
+      );
+
+      renderComponent();
+
+      await user.click(
+        screen.getByRole("checkbox", { name: /fastlegen til den ansatte/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /del planen/i }));
+
+      expect
+        .soft(await screen.findByText(/Vi fikk ikke kontakt med tjenesten/))
+        .toBeInTheDocument();
+      expect
+        .soft(
+          screen.getByRole("checkbox", { name: /fastlegen til den ansatte/i }),
+        )
+        .toBeInTheDocument();
+    });
+
     test("hides the sharing box without reload when the last recipient receives the plan", async () => {
       const user = userEvent.setup();
       delMedVeilederSpy.mockResolvedValue({

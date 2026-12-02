@@ -1,7 +1,9 @@
 import { useParams } from "next/navigation";
 import { startTransition, useActionState } from "react";
+import { RuntimeErrorOperation } from "@/common/runtimeErrorEvent";
 import { meldUnntaksvurderingServerAction } from "@/server/actions/meldUnntaksvurdering";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
+import { callFetchUpdateServerAction } from "@/ui-helpers/callServerAction";
 
 interface ActionPayload {
   onSuccess: () => void;
@@ -18,7 +20,11 @@ export default function useMeldUnntakAction() {
     _previousState: FetchUpdateResult,
     { onSuccess }: ActionPayload,
   ): Promise<FetchUpdateResult> {
-    const result = await meldUnntaksvurderingServerAction(narmesteLederId);
+    const result = await callFetchUpdateServerAction(
+      RuntimeErrorOperation.OPPFOLGINGSPLAN_UNNTAKSVURDERING_SUBMIT,
+      meldUnntaksvurderingServerAction,
+      narmesteLederId,
+    );
 
     if (result.error === null) {
       onSuccess();

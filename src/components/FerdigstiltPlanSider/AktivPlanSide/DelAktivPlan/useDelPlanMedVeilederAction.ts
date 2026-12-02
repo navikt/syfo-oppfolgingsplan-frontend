@@ -1,9 +1,11 @@
 import { useParams } from "next/navigation";
 import { useActionState } from "react";
+import { RuntimeErrorOperation } from "@/common/runtimeErrorEvent";
 import {
   type DelPlanMedVeilederActionState,
   delPlanMedVeilederServerAction,
 } from "@/server/actions/delPlanMedVeileder";
+import { callServerAction } from "@/ui-helpers/callServerAction";
 
 export function useDelPlanMedVeilederAction(
   initialDeltMedVeilederTidspunkt: string | null,
@@ -24,11 +26,22 @@ export function useDelPlanMedVeilederAction(
     initialDelPlanMedVeilederActionState,
   );
 
-  function innerDelMedVeilederAction(
-    _previousState: DelPlanMedVeilederActionState,
+  async function innerDelMedVeilederAction(
+    previousState: DelPlanMedVeilederActionState,
     { planId }: { planId: string },
   ): Promise<DelPlanMedVeilederActionState> {
-    return delPlanMedVeilederServerAction(narmesteLederId, planId);
+    const call = await callServerAction(
+      RuntimeErrorOperation.OPPFOLGINGSPLAN_DEL_MED_NAV_VEILEDER,
+      delPlanMedVeilederServerAction,
+      narmesteLederId,
+      planId,
+    );
+    return call.error === null
+      ? call.result
+      : {
+          deltMedVeilederTidspunkt: previousState.deltMedVeilederTidspunkt,
+          errorDelMedVeileder: call.error,
+        };
   }
 
   return {

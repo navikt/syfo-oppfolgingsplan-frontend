@@ -1,5 +1,6 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { redirect } from "next/dist/client/components/redirect";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getAGOpprettNyPlanHref } from "@/common/route-hrefs";
 import { mockAkselModal } from "@/test/mocks/akselModalMock";
@@ -137,6 +138,24 @@ describe("LagNyPlanModal", () => {
 
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ["upsert", 0, mockUpsertUtkastWithAktivPlanServerAction],
+    ["slett", 1, mockSlettUtkastAndRedirectToNyPlanServerAction],
+  ])(
+    "lets the %s action's redirect pass through unchanged",
+    async (_, actionIndex, serverAction) => {
+      const href = getAGOpprettNyPlanHref("test-leder-id");
+      serverAction.mockImplementation(async () => redirect(href));
+
+      render(<LagNyPlanModal ref={{ current: null }} hasUtkast />);
+      const [innerAction] = mockUseActionState.mock.calls[actionIndex];
+
+      await expect(
+        innerAction({ error: null }, "test-leder-id"),
+      ).rejects.toHaveProperty("digest", expect.stringContaining(href));
+    },
+  );
 
   test("logs cancel analytics when modal is closed", async () => {
     const user = userEvent.setup();
