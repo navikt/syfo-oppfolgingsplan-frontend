@@ -9,6 +9,7 @@ export const frontendErrorTypeSchema = z.enum([
   "FETCH_UNKOWN_ERROR_RESPONSE",
   "FETCH_NETWORK_ERROR",
   "FETCH_TIMEOUT",
+  "SERVER_ACTION_TRANSPORT_ERROR",
 ]);
 
 export const backendErrorTypeSchema = z.enum([

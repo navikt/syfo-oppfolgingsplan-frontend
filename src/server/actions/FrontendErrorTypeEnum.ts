@@ -15,4 +15,7 @@ export enum FrontendErrorType {
   FETCH_NETWORK_ERROR = "FETCH_NETWORK_ERROR",
   /** When a fetch call is aborted because its configured timeout expires. */
   FETCH_TIMEOUT = "FETCH_TIMEOUT",
+  /** When the browser's call to a server action fails before the action can
+   * return a result, e.g. a non-RSC response from a proxy or a network error. */
+  SERVER_ACTION_TRANSPORT_ERROR = "SERVER_ACTION_TRANSPORT_ERROR",
 }

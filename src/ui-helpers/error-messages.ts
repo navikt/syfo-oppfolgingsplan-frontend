@@ -43,6 +43,8 @@ const standardErrorMessages: Record<CombinedErrorType, string | null> = {
   FETCH_NETWORK_ERROR:
     "Vi fikk ikke kontakt med tjenesten. Sjekk nettverket ditt og prøv igjen.",
   FETCH_TIMEOUT: null,
+  SERVER_ACTION_TRANSPORT_ERROR:
+    "Vi fikk ikke kontakt med tjenesten, så handlingen ble kanskje ikke fullført. Sjekk nettverket ditt og prøv igjen.",
 };
 
 /**
