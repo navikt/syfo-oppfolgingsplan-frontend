@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -7,6 +7,7 @@ import {
   TEXT_FIELD_MAX_LENGTH,
 } from "@/common/app-config";
 import * as lagreUtkastModule from "@/server/actions/lagreUtkast";
+import { mockUtfyltLagretUtkastResponse } from "@/server/fetchData/mockData/mockUtkastData";
 import { formLabels } from "./form-labels";
 import {
   createMockLagretUtkastResponse,
@@ -22,7 +23,12 @@ describe("LagPlanVeiviser continuous autosaving while typing feature", () => {
     lagreUtkastSpy = vi.spyOn(lagreUtkastModule, "lagreUtkastServerAction");
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // React entangles pending async actions across roots. Finish simulated
+    // saves so they do not keep later tests' actions pending.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEMO_SIMULATED_BACKEND_DELAY_MS);
+    });
     lagreUtkastSpy.mockRestore();
     vi.useRealTimers();
     cleanup();
@@ -167,5 +173,71 @@ describe("LagPlanVeiviser continuous autosaving while typing feature", () => {
 
     // Auto-save should not send invalid data to the server
     expect(lagreUtkastSpy).not.toHaveBeenCalled();
+  });
+
+  test("shows an error and keeps the typed text when the save call fails before the server responds", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    lagreUtkastSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    await renderLagPlanVeiviserComponent(createMockLagretUtkastResponse());
+
+    const typiskArbeidshverdagTextarea = screen.getByLabelText(
+      formLabels.typiskArbeidshverdag.label,
+    );
+    await user.type(typiskArbeidshverdagTextarea, "Ulagret tekst");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SAVE_UTKAST_DEBOUNCE_DELAY + 100);
+    });
+
+    expect
+      .soft(await screen.findByText(/Vi fikk ikke kontakt med tjenesten/))
+      .toBeInTheDocument();
+    expect.soft(typiskArbeidshverdagTextarea).toHaveValue("Ulagret tekst");
+  });
+
+  test("saves again after a failed save, even when the user has reverted to the last saved values", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    await renderLagPlanVeiviserComponent(mockUtfyltLagretUtkastResponse);
+    await user.click(
+      within(
+        screen.getByRole("radiogroup", {
+          name: formLabels.evalueringPaaminnelse.label,
+        }),
+      ).getByRole("radio", { name: "Ja" }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(
+        SAVE_UTKAST_DEBOUNCE_DELAY + DEMO_SIMULATED_BACKEND_DELAY_MS + 100,
+      );
+    });
+    lagreUtkastSpy.mockClear();
+    lagreUtkastSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    const typiskArbeidshverdagTextarea = screen.getByLabelText(
+      formLabels.typiskArbeidshverdag.label,
+    );
+    const savedValue = (typiskArbeidshverdagTextarea as HTMLTextAreaElement)
+      .value;
+    await user.type(typiskArbeidshverdagTextarea, "!");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SAVE_UTKAST_DEBOUNCE_DELAY + 100);
+    });
+    await screen.findByText(/Vi fikk ikke kontakt med tjenesten/);
+
+    await user.type(typiskArbeidshverdagTextarea, "{Backspace}");
+    expect(typiskArbeidshverdagTextarea).toHaveValue(savedValue);
+    await user.click(
+      screen.getByRole("button", { name: /gå til oppsummering/i }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEMO_SIMULATED_BACKEND_DELAY_MS + 100);
+    });
+
+    expect
+      .soft(await screen.findByRole("heading", { name: "Oppsummering" }))
+      .toBeInTheDocument();
+    expect.soft(lagreUtkastSpy).toHaveBeenCalledTimes(2);
   });
 });

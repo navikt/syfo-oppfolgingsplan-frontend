@@ -4,7 +4,9 @@ import type { OppfolgingsplanFormUnderArbeid } from "@/schema/oppfolgingsplanFor
 import type { ConvertedLagretUtkastResponse } from "@/schema/utkastResponseSchema";
 import NyPlanSkjema from "./NyPlanSkjema";
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async () => ({
+  ...(await import("@/test/mocks/nextNavigationMock"))
+    .nextNavigationErrorHelpers,
   useParams: () => ({ narmesteLederId: "12345" }),
   useRouter: () => ({
     push: vi.fn(),

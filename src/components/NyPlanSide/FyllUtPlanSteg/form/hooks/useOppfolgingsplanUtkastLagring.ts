@@ -1,11 +1,13 @@
 import { useParams } from "next/navigation";
 import { startTransition, useActionState } from "react";
+import { RuntimeErrorOperation } from "@/common/runtimeErrorEvent";
 import {
   type OppfolgingsplanFormUnderArbeid,
   oppfolgingsplanFormUnderArbeidSchema,
 } from "@/schema/oppfolgingsplanForm/formValidationSchemas";
 import { lagreUtkastServerAction } from "@/server/actions/lagreUtkast";
 import type { FetchResultError } from "@/server/tokenXFetch/FetchResult";
+import { callServerAction } from "@/ui-helpers/callServerAction";
 
 export interface LagreUtkastActionState {
   error: FetchResultError | null;
@@ -74,10 +76,14 @@ export default function useOppfolgingsplanUtkastLagring({
       values,
       previousState.sistLagretUtkast,
     );
+    // A failed save may still have reached the backend, so the stored draft
+    // is unknown until a save succeeds, even if the values were reverted.
+    const isSaveNeeded =
+      hasValuesChangedFromPreviousSave || previousState.error !== null;
 
     let newActionState: LagreUtkastActionState;
 
-    if (hasValuesChangedFromPreviousSave) {
+    if (isSaveNeeded) {
       if (skipIfInvalid === true) {
         const { success: isValid } =
           oppfolgingsplanFormUnderArbeidSchema.safeParse(values);
@@ -86,7 +92,14 @@ export default function useOppfolgingsplanUtkastLagring({
         }
       }
 
-      const result = await lagreUtkastServerAction(narmesteLederId, values);
+      const call = await callServerAction(
+        RuntimeErrorOperation.OPPFOLGINGSPLAN_UTKAST_SAVE,
+        lagreUtkastServerAction,
+        narmesteLederId,
+        values,
+      );
+      const result =
+        call.error === null ? call.result : { error: call.error, data: null };
 
       if (result.error) {
         newActionState = {
@@ -133,7 +146,8 @@ export default function useOppfolgingsplanUtkastLagring({
     /**
      * Hvis `startLagreUtkastIfChanges` kalles flere ganger etter hverandre med
      * like `values`, blir det bare gjort (maks) en faktisk lagring, også hvis
-     * den kalles mens en lagring allerede pågår.
+     * den kalles mens en lagring allerede pågår. Unntaket er etter en feilet
+     * lagring: da lagres det på nytt ved hvert kall til en lagring lykkes.
      *
      * Hvis det ikke er noen endringer i values sammenligned med
      * `initialFormValues` vil ikke kall føre til lagring. (Det er også et

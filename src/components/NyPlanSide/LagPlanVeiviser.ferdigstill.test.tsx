@@ -46,4 +46,40 @@ describe("ferdigstilling av plan", () => {
       );
     },
   );
+
+  test("viser feilmelding på oppsummeringen og lar brukeren prøve igjen når kallet feiler før serveren svarer", async () => {
+    vi.mocked(ferdigstillPlanServerAction).mockRejectedValueOnce(
+      new Error("An unexpected response was received from the server."),
+    );
+    await renderLagPlanVeiviserComponent(mockUtfyltLagretUtkastResponse);
+    await userEvent.click(
+      within(
+        screen.getByRole("radiogroup", {
+          name: formLabels.evalueringPaaminnelse.label,
+        }),
+      ).getByRole("radio", { name: "Ja" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /gå til oppsummering/i }),
+    );
+    await screen.findByRole("heading", { name: "Oppsummering" });
+    const ferdigstillButton = screen.getByRole("button", {
+      name: "Ferdigstill og del med den ansatte",
+    });
+
+    await userEvent.click(ferdigstillButton);
+
+    expect
+      .soft(await screen.findByText(/Vi fikk ikke kontakt med tjenesten/))
+      .toBeInTheDocument();
+    expect
+      .soft(screen.getByRole("heading", { name: "Oppsummering" }))
+      .toBeInTheDocument();
+
+    await userEvent.click(ferdigstillButton);
+
+    await waitFor(() =>
+      expect(ferdigstillPlanServerAction).toHaveBeenCalledTimes(2),
+    );
+  });
 });

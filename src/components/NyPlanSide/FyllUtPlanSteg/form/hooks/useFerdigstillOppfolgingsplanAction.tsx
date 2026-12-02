@@ -1,11 +1,13 @@
 import { useParams, useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { getAGAktivPlanNyligOpprettetHref } from "@/common/route-hrefs";
+import { RuntimeErrorOperation } from "@/common/runtimeErrorEvent";
 import type {
   FerdigstillPlanAction,
   FerdigstillPlanActionPayload,
 } from "@/server/actions/FerdigstillPlanAction";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
+import { callFetchUpdateServerAction } from "@/ui-helpers/callServerAction";
 
 export type { FerdigstillPlanActionPayload } from "@/server/actions/FerdigstillPlanAction";
 
@@ -66,8 +68,14 @@ export default function useFerdigstillOppfolgingsplanAction(
   ): Promise<SubmissionResult> {
     let result: FetchUpdateResult;
     try {
-      result = await submission.ferdigstillAction(submission.payload);
+      result = await callFetchUpdateServerAction(
+        RuntimeErrorOperation.OPPFOLGINGSPLAN_FERDIGSTILLING,
+        submission.ferdigstillAction,
+        submission.payload,
+      );
     } catch (error) {
+      // Next's control-flow errors, such as redirect, and errors thrown on
+      // the server reach this point.
       if (activeSubmission.current === submission) {
         activeSubmission.current = null;
       }
