@@ -34,6 +34,8 @@ export const RuntimeErrorEvent = {
   OPPFOLGINGSPLAN_UTKAST_DELETE_FAILED: "oppfolgingsplan_utkast_delete_failed",
   LUMI_FEEDBACK_SUBMIT_FAILED: "lumi_feedback_submit_failed",
   TILTAKSPAKKEVURDERING_FETCH_FAILED: "tiltakspakkevurdering_fetch_failed",
+  /** Rendering or a server action threw, reported by Next's onRequestError. */
+  SERVER_REQUEST_FAILED: "server_request_failed",
 } as const;
 
 export type RuntimeErrorEvent =
@@ -80,6 +82,7 @@ export const RuntimeErrorOperation = {
   OPPFOLGINGSPLAN_UTKAST_DELETE: "oppfolgingsplan_utkast_delete",
   LUMI_FEEDBACK_SUBMIT: "lumi_feedback_submit",
   TILTAKSPAKKEVURDERING_FETCH: "tiltakspakkevurdering_fetch",
+  SERVER_REQUEST: "server_request",
 } as const;
 
 export type RuntimeErrorOperation =
@@ -123,6 +126,8 @@ export const runtimeErrorOperationByEvent = {
     RuntimeErrorOperation.LUMI_FEEDBACK_SUBMIT,
   [RuntimeErrorEvent.TILTAKSPAKKEVURDERING_FETCH_FAILED]:
     RuntimeErrorOperation.TILTAKSPAKKEVURDERING_FETCH,
+  [RuntimeErrorEvent.SERVER_REQUEST_FAILED]:
+    RuntimeErrorOperation.SERVER_REQUEST,
 } satisfies Record<RuntimeErrorEvent, RuntimeErrorOperation>;
 
 export function getRuntimeErrorOperation(
