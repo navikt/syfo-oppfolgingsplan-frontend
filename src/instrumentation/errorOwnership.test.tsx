@@ -5,6 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ArbeidsgiverErrorPage from "@/app/[narmesteLederId]/error";
 import SykmeldtErrorPage from "@/app/sykmeldt/error";
 
+const { getBrowserObservability, pushEvent } = vi.hoisted(() => ({
+  getBrowserObservability: vi.fn(),
+  pushEvent: vi.fn(),
+}));
+
+vi.mock("./browser", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./browser")>()),
+  getBrowserObservability,
+}));
+
 vi.mock("next/image", () => ({
   default: ({
     unoptimized: _,
@@ -33,6 +43,8 @@ describe("browser error ownership", () => {
   beforeEach(() => {
     console.error = vi.fn();
     pushError = vi.fn();
+    pushEvent.mockClear();
+    getBrowserObservability.mockReturnValue({ api: { pushEvent } });
     instrumentation = new NaisConsoleInstrumentation();
     instrumentation.api = { pushError } as never;
     instrumentation.initialize();
@@ -59,6 +71,28 @@ describe("browser error ownership", () => {
 
       expect(screen.getByRole("status")).toBeInTheDocument();
       expect(pushError).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(errorPages)(
+    "%s-fallbacken sender en hendelse med digest og rute",
+    (_, ErrorPage) => {
+      const error = Object.assign(new Error("Ola Nordmann 12345678901"), {
+        digest: "1234567",
+      });
+
+      render(<ErrorPage error={error} reset={vi.fn()} />);
+
+      expect(pushEvent).toHaveBeenCalledExactlyOnceWith(
+        "error_boundary",
+        {
+          route_id: "/syk/oppfolgingsplan/{unknown}",
+          error_name: "Error",
+          digest: "1234567",
+        },
+        "oppfolgingsplan",
+        { skipDedupe: true },
+      );
     },
   );
 });
