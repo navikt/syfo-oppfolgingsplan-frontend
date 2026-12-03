@@ -31,7 +31,7 @@ on:
     - name: Velg Dependabot-PR
       # Den delte delen leser outputs fra steget med id select.
       id: select
-      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@4a7c2679f8ba876df4853a06bc998c631265ff45
+      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@eed7648bd5b9bff6863eeda0cf52e8c7e346b036
       with:
         pr-number: ${{ github.event.inputs.pr-number }}
 
@@ -50,6 +50,7 @@ timeout-minutes: 45
 permissions:
   actions: read
   contents: read
+  packages: read
   pull-requests: read
   copilot-requests: write
 
@@ -65,22 +66,16 @@ network:
 
 # Velgeren, jobbene, verktøyene, safe-outputs og den felles prompten.
 imports:
-  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@4a7c2679f8ba876df4853a06bc998c631265ff45
+  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@eed7648bd5b9bff6863eeda0cf52e8c7e346b036
     with:
       ci-start: empty-commit
 ---
 
 ## Bygg og verifiser
 
-- Du har ikke token til GitHub Packages. Alle pakkene finnes også på npmjs.
-  Installer derfra, midlertidig:
-  ```bash
-  printf 'registry=https://registry.npmjs.org/\n' > .npmrc
-  corepack pnpm install --frozen-lockfile --ignore-scripts
-  ```
+- Avhengighetene er allerede installert i `node_modules`. Ikke kjør
+  `pnpm install`.
 - Generer rutetypene til Next.js med `corepack pnpm exec next typegen`.
 - Kjør `corepack pnpm exec tsc --noEmit`, `corepack pnpm exec biome check .`
   og `corepack pnpm exec vitest run`. `next build` krever miljøvariabler og
   kjøres av CI.
-- Gjenopprett `.npmrc` før du committer: `git checkout -- .npmrc`.
-- Ikke endre `.npmrc`, `package.json` eller `pnpm-lock.yaml`.
