@@ -58,7 +58,6 @@ export async function renderLagPlanVeiviserComponent(
 
   let renderResult: ReturnType<typeof render> | null = null;
   const skjema = await NyPlanSkjema({
-    narmesteLederId: "12345",
     lagretUtkastPromise,
     tiltakspakkePromise,
     hasNoPlansInVirksomhetPromise: Promise.resolve(hasNoPlansInVirksomhet),
