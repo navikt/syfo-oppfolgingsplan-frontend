@@ -33,6 +33,8 @@ const standardErrorMessages: Record<CombinedErrorType, string | null> = {
     "Du får dessverre ikke delt denne planen med legen herfra. Det kan hende at den ansatte ikke har en fastlege, " +
     "eller at fastlegen ikke kan ta imot elektroniske meldinger. I dette tilfellet må dere laste ned og skrive ut " +
     "planen slik at dere får delt den med legen manuelt.",
+  NARMESTE_LEDER_NOT_FOUND:
+    "Vi kunne ikke sende varselet, fordi vi ikke vet hvem som er lederen din. Kontakt arbeidsgiveren din og be om en oppfølgingsplan.",
 
   // Frontend errors
   OK_RESPONSE_BUT_RESPONSE_BODY_INVALID: null,

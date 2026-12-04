@@ -192,3 +192,54 @@ describe("OppfolgingsplanerOversiktResponseSchemaForSM – oppfolgingsplanhendel
     expect(result.success).toBe(false);
   });
 });
+
+describe("OppfolgingsplanerOversiktResponseSchemaForSM – forespørsel om plan", () => {
+  function oversiktWithForesporsel(foresporselOmPlan: unknown) {
+    return {
+      virksomhetsnumreMedAktivSykmelding: ["123456789"],
+      virksomheter: [
+        {
+          virksomhet: unntaksvurderingFraBackend.organization,
+          oppfolgingsplanhendelser: [],
+          ...(foresporselOmPlan === undefined ? {} : { foresporselOmPlan }),
+        },
+      ],
+    };
+  }
+
+  test.each([
+    ["uten status, slik dagens backend svarer", undefined],
+    [
+      "når sykmeldt kan be om plan",
+      { kanBeOmPlan: true, opprettetTidspunkt: null },
+    ],
+    [
+      "når forespørselen er sendt",
+      { kanBeOmPlan: false, opprettetTidspunkt: "2025-01-22T12:33:00Z" },
+    ],
+    [
+      "med tidssone i tidspunktet",
+      { kanBeOmPlan: false, opprettetTidspunkt: "2025-01-22T13:33:00+01:00" },
+    ],
+  ])("parser virksomhet %s", (_description, foresporselOmPlan) => {
+    const result = OppfolgingsplanerOversiktResponseSchemaForSM.safeParse(
+      oversiktWithForesporsel(foresporselOmPlan),
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.data?.virksomheter[0]?.foresporselOmPlan).toEqual(
+      foresporselOmPlan,
+    );
+  });
+
+  test("avviser forespørsel med tidspunkt som ikke er ISO 8601", () => {
+    const result = OppfolgingsplanerOversiktResponseSchemaForSM.safeParse(
+      oversiktWithForesporsel({
+        kanBeOmPlan: false,
+        opprettetTidspunkt: "22.01.25 kl. 13:33",
+      }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+});

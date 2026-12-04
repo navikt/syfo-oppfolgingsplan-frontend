@@ -38,6 +38,12 @@ const EXPECTED_DOMAIN_OUTCOMES = [
     errorType: "LEGE_NOT_FOUND",
     status: 404,
   },
+  {
+    eventType:
+      RuntimeErrorEvent.OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT_FAILED,
+    errorType: "NARMESTE_LEDER_NOT_FOUND",
+    status: 404,
+  },
 ] as const satisfies readonly ExpectedDomainOutcome[];
 
 export function getAndLogAuthenticationErrorResult({

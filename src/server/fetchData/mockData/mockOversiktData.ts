@@ -45,6 +45,7 @@ export const mockOversiktDataMedPlanerForSM: OppfolgingsplanerOversiktForSM = {
         tilPlanHendelse(mockAktivPlanData),
         ...mockTidligerePlanerData.map(tilPlanHendelse),
       ],
+      foresporselOmPlan: { kanBeOmPlan: false, opprettetTidspunkt: null },
     },
   ],
 };
@@ -57,6 +58,7 @@ export const mockOversiktDataTomForSM: OppfolgingsplanerOversiktForSM = {
     {
       virksomhet: mockAktivPlanData.organization,
       oppfolgingsplanhendelser: [],
+      foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
     },
   ],
 };
@@ -78,6 +80,7 @@ export const mockOversiktDataMedUnntaksvurderingerForSM: OppfolgingsplanerOversi
         oppfolgingsplanhendelser: [
           tilPlanIkkeNodvendigHendelse(mockUnntaksvurdering),
         ],
+        foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
       },
       {
         virksomhet: eldreMockUnntaksvurderingUtenOrganisasjonsnavn.organization,
@@ -86,6 +89,7 @@ export const mockOversiktDataMedUnntaksvurderingerForSM: OppfolgingsplanerOversi
             eldreMockUnntaksvurderingUtenOrganisasjonsnavn,
           ),
         ],
+        foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
       },
     ],
   };
@@ -101,6 +105,7 @@ export const mockOversiktDataMedUnntakForSM: OppfolgingsplanerOversiktForSM = {
       oppfolgingsplanhendelser: [
         tilPlanIkkeNodvendigHendelse(mockUnntaksvurdering),
       ],
+      foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
     },
   ],
 };
