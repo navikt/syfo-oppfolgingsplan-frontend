@@ -7,7 +7,17 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build", "!nais"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!.next",
+      "!dist",
+      "!build",
+      "!nais",
+      "!.github/aw",
+      "!.github/workflows/*.lock.yml",
+      "!**/*.md"
+    ]
   },
   "formatter": {
     "enabled": true,
