@@ -17,7 +17,7 @@ import {
 } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getAGAktivPlanNyligOpprettetHref } from "@/common/route-hrefs";
-import type { FerdigstillPlanAction } from "@/server/actions/FerdigstillPlanAction";
+import { ferdigstillPlanServerAction } from "@/server/actions/ferdigstillPlan";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
 import useFerdigstillOppfolgingsplanAction, {
   type FerdigstillPlanActionPayload,
@@ -31,7 +31,10 @@ vi.mock("next/navigation", () => ({
   useParams: () => params,
   useRouter: () => ({ push }),
 }));
-const action = vi.fn<FerdigstillPlanAction>();
+vi.mock("@/server/actions/ferdigstillPlan", () => ({
+  ferdigstillPlanServerAction: vi.fn(),
+}));
+const action = vi.mocked(ferdigstillPlanServerAction);
 const payload: FerdigstillPlanActionPayload = {
   formValues: {
     typiskArbeidshverdag: "Kontor",
@@ -60,8 +63,7 @@ function SlowDestination({
 }
 
 function SaveWizard() {
-  const { startFerdigstillPlanAction } =
-    useFerdigstillOppfolgingsplanAction(action);
+  const { startFerdigstillPlanAction } = useFerdigstillOppfolgingsplanAction();
   return (
     <button onClick={() => startFerdigstillPlanAction(payload)} type="button">
       Save
@@ -109,9 +111,7 @@ describe("confirmed plan creation", () => {
         complete = resolve;
       }),
     );
-    const { result } = renderHook(() =>
-      useFerdigstillOppfolgingsplanAction(action),
-    );
+    const { result } = renderHook(() => useFerdigstillOppfolgingsplanAction());
     act(() => {
       result.current.startFerdigstillPlanAction(payload);
       result.current.startFerdigstillPlanAction(payload);
@@ -131,9 +131,7 @@ describe("confirmed plan creation", () => {
   test("keeps errors visible, does not navigate and permits a real retry", async () => {
     const error = { type: "FETCH_NETWORK_ERROR" } as const;
     action.mockResolvedValueOnce({ error });
-    const { result } = renderHook(() =>
-      useFerdigstillOppfolgingsplanAction(action),
-    );
+    const { result } = renderHook(() => useFerdigstillOppfolgingsplanAction());
     await act(async () => result.current.startFerdigstillPlanAction(payload));
     expect(result.current.error).toEqual(error);
     expect(push).not.toHaveBeenCalled();
@@ -146,33 +144,30 @@ describe("confirmed plan creation", () => {
   });
 
   test("captures the payload and leader context before awaiting the response", async () => {
-    const nextAction = vi
-      .fn<FerdigstillPlanAction>()
-      .mockResolvedValue({ error: null });
     let complete!: (result: FetchUpdateResult) => void;
     action.mockReturnValue(
       new Promise((resolve) => {
         complete = resolve;
       }),
     );
-    const { result, rerender } = renderHook(
-      ({ save }: { save: FerdigstillPlanAction }) =>
-        useFerdigstillOppfolgingsplanAction(save),
-      { initialProps: { save: action } },
+    const { result, rerender } = renderHook(() =>
+      useFerdigstillOppfolgingsplanAction(),
     );
     const submittedPayload = { ...payload, evalueringPaaminnelse: true };
     act(() => result.current.startFerdigstillPlanAction(submittedPayload));
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
     submittedPayload.evalueringPaaminnelse = false;
     params.narmesteLederId = "leader-b";
-    rerender({ save: nextAction });
+    rerender();
     await act(async () => complete({ error: null }));
-    expect(action).toHaveBeenCalledWith(submittedPayload);
+    expect(action).toHaveBeenCalledExactlyOnceWith(
+      "leader-a",
+      submittedPayload,
+    );
     expect(push).not.toHaveBeenCalled();
-    expect(nextAction).not.toHaveBeenCalled();
     await act(async () => result.current.startFerdigstillPlanAction(payload));
-    expect(nextAction).toHaveBeenCalledExactlyOnceWith(payload);
-    expect(action).toHaveBeenCalledOnce();
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(action).toHaveBeenLastCalledWith("leader-b", payload);
     expect(push).toHaveBeenCalledExactlyOnceWith(
       getAGAktivPlanNyligOpprettetHref("leader-b"),
     );
@@ -186,7 +181,7 @@ describe("confirmed plan creation", () => {
       }),
     );
     const { result, unmount } = renderHook(() =>
-      useFerdigstillOppfolgingsplanAction(action),
+      useFerdigstillOppfolgingsplanAction(),
     );
     act(() => result.current.startFerdigstillPlanAction(payload));
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
@@ -206,7 +201,7 @@ describe("confirmed plan creation", () => {
     );
     let visible = true;
     const { result, rerender } = renderHook(
-      () => useFerdigstillOppfolgingsplanAction(action),
+      () => useFerdigstillOppfolgingsplanAction(),
       {
         wrapper: ({ children }) => (
           <StrictMode>

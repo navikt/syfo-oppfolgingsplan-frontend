@@ -30,7 +30,6 @@ export default async function NyPlanPage({
       <Suspense fallback={<BigLoadingSpinner />}>
         <NyPlanSkjema
           key={narmesteLederId}
-          narmesteLederId={narmesteLederId}
           lagretUtkastPromise={convertedLagretUtkast}
           tiltakspakkePromise={tiltakspakkePromise}
           hasNoPlansInVirksomhetPromise={hasNoPlansInVirksomhet(

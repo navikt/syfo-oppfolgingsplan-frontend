@@ -9,7 +9,6 @@ import {
   type OppfolgingsplanFormUnderArbeid,
   oppfolgingsplanFormUtfylltMedEvalueringPaaminnelseSchema,
 } from "@/schema/oppfolgingsplanForm/formValidationSchemas";
-import type { FerdigstillPlanAction } from "@/server/actions/FerdigstillPlanAction";
 import { scrollToAppTopForAG } from "@/utils/scrollToAppTop";
 import { oppfolgingsplanFormDefaultValues } from "../form-options";
 import { useAppForm } from "./form";
@@ -27,11 +26,9 @@ const defaultMeta: FormMeta = {
 export default function useOppfolgingsplanForm({
   initialLagretUtkast,
   initialSistLagretTidspunkt,
-  ferdigstillAction,
 }: {
   initialLagretUtkast: OppfolgingsplanFormUnderArbeid | null;
   initialSistLagretTidspunkt: string | null;
-  ferdigstillAction: FerdigstillPlanAction;
 }) {
   const { narmesteLederId } = useParams<{ narmesteLederId: string }>();
 
@@ -105,7 +102,7 @@ export default function useOppfolgingsplanForm({
     startFerdigstillPlanAction,
     isPendingFerdigstillPlan,
     error: ferdigstillPlanError,
-  } = useFerdigstillOppfolgingsplanAction(ferdigstillAction);
+  } = useFerdigstillOppfolgingsplanAction();
 
   function saveIfChangesAndProceedToOppsummering(
     values: OppfolgingsplanFormUnderArbeid,

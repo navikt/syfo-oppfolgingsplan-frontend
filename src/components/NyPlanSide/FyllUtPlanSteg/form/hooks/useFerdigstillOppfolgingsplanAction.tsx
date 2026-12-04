@@ -1,10 +1,8 @@
 import { useParams, useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { getAGAktivPlanNyligOpprettetHref } from "@/common/route-hrefs";
-import type {
-  FerdigstillPlanAction,
-  FerdigstillPlanActionPayload,
-} from "@/server/actions/FerdigstillPlanAction";
+import type { FerdigstillPlanActionPayload } from "@/server/actions/FerdigstillPlanAction";
+import { ferdigstillPlanServerAction } from "@/server/actions/ferdigstillPlan";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
 
 export type { FerdigstillPlanActionPayload } from "@/server/actions/FerdigstillPlanAction";
@@ -12,16 +10,13 @@ export type { FerdigstillPlanActionPayload } from "@/server/actions/FerdigstillP
 type Submission = {
   narmesteLederId: string;
   payload: FerdigstillPlanActionPayload;
-  ferdigstillAction: FerdigstillPlanAction;
 };
 
 type SubmissionResult = FetchUpdateResult & {
   completedSubmission: Submission | null;
 };
 
-export default function useFerdigstillOppfolgingsplanAction(
-  ferdigstillAction: FerdigstillPlanAction,
-) {
+export default function useFerdigstillOppfolgingsplanAction() {
   const { narmesteLederId } = useParams<{ narmesteLederId: string }>();
   const { push } = useRouter();
   const activeSubmission = useRef<Submission | null>(null);
@@ -66,7 +61,10 @@ export default function useFerdigstillOppfolgingsplanAction(
   ): Promise<SubmissionResult> {
     let result: FetchUpdateResult;
     try {
-      result = await submission.ferdigstillAction(submission.payload);
+      result = await ferdigstillPlanServerAction(
+        submission.narmesteLederId,
+        submission.payload,
+      );
     } catch (error) {
       if (activeSubmission.current === submission) {
         activeSubmission.current = null;
@@ -90,7 +88,6 @@ export default function useFerdigstillOppfolgingsplanAction(
     const submission: Submission = {
       narmesteLederId,
       payload,
-      ferdigstillAction,
     };
     activeSubmission.current = submission;
     startTransition(() => {

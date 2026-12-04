@@ -8,7 +8,6 @@ import {
 import { logAnalyticsEvent } from "@/common/analytics/logAnalyticsEvent";
 import type { TiltakspakkeContext } from "@/schema/tiltakspakkeContext";
 import type { ConvertedLagretUtkastResponse } from "@/schema/utkastResponseSchema";
-import type { FerdigstillPlanAction } from "@/server/actions/FerdigstillPlanAction";
 import FyllUtPlanSteg from "./FyllUtPlanSteg/FyllUtPlanSteg";
 import useOppfolgingsplanForm from "./FyllUtPlanSteg/form/hooks/useOppfolgingsplanForm";
 import OppsummeringSteg from "./OppsummeringSteg/OppsummeringSteg";
@@ -21,14 +20,12 @@ export enum VeiviserSteg {
 interface Props {
   lagretUtkastPromise: Promise<ConvertedLagretUtkastResponse>;
   tiltakspakkePromise: Promise<TiltakspakkeContext>;
-  ferdigstillAction: FerdigstillPlanAction;
   showDialogmoteInfo: boolean;
 }
 
 export default function LagPlanVeiviser({
   lagretUtkastPromise,
   tiltakspakkePromise,
-  ferdigstillAction,
   showDialogmoteInfo,
 }: Props) {
   const { userHasEditAccess, utkast } = use(lagretUtkastPromise);
@@ -53,7 +50,6 @@ export default function LagPlanVeiviser({
   } = useOppfolgingsplanForm({
     initialLagretUtkast,
     initialSistLagretTidspunkt,
-    ferdigstillAction,
   });
 
   function handleFortsettTilOppsummering() {
