@@ -3,21 +3,32 @@ import OversiktSideInformasjon from "@/components/OversiktSide/InformasjonSectio
 import OversiktSideIntroduksjon from "@/components/OversiktSide/InformasjonSection/OversiktSideIntroduksjon";
 import NyPlanButtonHvisTomListe from "@/components/OversiktSide/PlanListe/NyPlanButtonHvisTomListe";
 import PlanListeForArbeidsgiver from "@/components/OversiktSide/PlanListe/PlanListeForArbeidsgiver";
+import { fetchOppfolgingsplanOversiktForAG } from "@/server/fetchData/arbeidsgiver/fetchOppfolgingsplanOversikt";
 
 /**
  * Innholdet på oversiktssiden som avhenger av oversiktsdata.
  * Rendres bak Suspense slik at siden kan streame skjelettet med en gang.
  */
-export default function OversiktInnholdForArbeidsgiver({
+export default async function OversiktInnholdForArbeidsgiver({
   narmesteLederId,
 }: {
   narmesteLederId: string;
 }) {
+  const oversiktResult =
+    await fetchOppfolgingsplanOversiktForAG(narmesteLederId);
+  // Lederen har aktiv plan og har dermed sett veiledningen før
+  const harAktivPlan =
+    !oversiktResult.error && oversiktResult.data.oversikt.aktivPlan !== null;
+
   return (
     <>
-      <OversiktSideIntroduksjon />
+      {!harAktivPlan && (
+        <>
+          <OversiktSideIntroduksjon />
 
-      <OversiktSideInformasjon />
+          <OversiktSideInformasjon />
+        </>
+      )}
 
       <AnsattIkkeSykmeldtAlert narmesteLederId={narmesteLederId} />
       <NyPlanButtonHvisTomListe narmesteLederId={narmesteLederId} />

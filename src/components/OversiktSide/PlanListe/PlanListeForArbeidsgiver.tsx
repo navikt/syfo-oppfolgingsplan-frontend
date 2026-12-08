@@ -7,6 +7,7 @@ import type { OppfolgingsplanerOversiktForAG } from "@/schema/oversiktResponseSc
 import type { UnntaksvurderingMetadata } from "@/schema/unntaksvurderingSchemas";
 import { fetchOppfolgingsplanOversiktForAG } from "@/server/fetchData/arbeidsgiver/fetchOppfolgingsplanOversikt";
 import { FetchErrorAlert } from "@/ui/FetchErrorAlert";
+import OversiktSideInformasjonEkspanderbar from "../InformasjonSection/OversiktSideInformasjonEkspanderbar";
 import PlanIkkeNodvendigInnslag from "./PlanIkkeNodvendigInnslag";
 import AktivPlanLinkCard from "./PlanLinkCard/AktivPlanLinkCard";
 import TidligerePlanLinkCard from "./PlanLinkCard/TidligerePlanLinkCard";
@@ -73,7 +74,7 @@ export default async function PlanListeForArbeidsgiver({
   return (
     <section className="mb-12">
       {aktivPlan && (
-        <PlanListeDel>
+        <PlanListeDel heading="Gjeldende oppfølgingsplan">
           <AktivPlanLinkCard
             aktivPlan={aktivPlan}
             linkCardTitle={linkCardTitle}
@@ -94,6 +95,7 @@ export default async function PlanListeForArbeidsgiver({
           </VStack>
         </PlanListeDel>
       )}
+      {aktivPlan && <OversiktSideInformasjonEkspanderbar />}
       {historikk.length > 0 && (
         <PlanListeDel heading="Tidligere oppfølgingsplaner">
           <VStack gap="space-16">

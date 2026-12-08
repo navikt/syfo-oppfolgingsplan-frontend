@@ -33,20 +33,20 @@ export default function PlanDelingStatusTags({
       </Tag>
       {isDeltMedLege ? (
         <Tag variant={tagVariantHvisDelt} size={size}>
-          {medDelingsdato("Sendt til fastlege", deltMedLegeTidspunkt)}
+          {medDelingsdato("Delt med fastlege", deltMedLegeTidspunkt)}
         </Tag>
       ) : (
         <Tag variant={tagVariantHvisIkkeDelt} size={size}>
-          Ikke sendt til fastlege
+          Ikke delt med fastlege
         </Tag>
       )}
       {isDeltMedVeileder ? (
         <Tag variant={tagVariantHvisDelt} size={size}>
-          {medDelingsdato("Sendt til Nav", deltMedVeilederTidspunkt)}
+          {medDelingsdato("Delt med Nav", deltMedVeilederTidspunkt)}
         </Tag>
       ) : (
         <Tag variant={tagVariantHvisIkkeDelt} size={size}>
-          Ikke sendt til Nav
+          Ikke delt med Nav
         </Tag>
       )}
     </>

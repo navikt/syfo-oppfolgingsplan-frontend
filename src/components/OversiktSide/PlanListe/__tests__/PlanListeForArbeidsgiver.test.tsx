@@ -189,6 +189,37 @@ describe("PlanListeForArbeidsgiver", () => {
     expect(orgNames.length).toBeGreaterThan(0);
   });
 
+  test("viser lukket veiledning mellom aktiv plan og tidligere planer", async () => {
+    mockFetch.mockResolvedValue({
+      error: null,
+      data: mockOversiktDataMedPlanerForAG,
+    });
+
+    await renderAsync(PlanListeForArbeidsgiver({ narmesteLederId: "12345" }));
+
+    const gjeldende = screen.getByRole("heading", {
+      name: "Gjeldende oppfølgingsplan",
+    });
+    const veiledning = screen.getByRole("heading", {
+      name: "Slik bruker dere oppfølgingsplanen",
+    });
+    const tidligere = screen.getByRole("heading", {
+      name: "Tidligere oppfølgingsplaner",
+    });
+
+    expect(screen.getByRole("button", { name: "Vis mer" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    const rekkefolge = (a: Node, b: Node) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(rekkefolge(gjeldende, veiledning)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Oppdater planen" }),
+    ).not.toBeInTheDocument();
+    expect(rekkefolge(veiledning, tidligere)).toBeTruthy();
+  });
+
   test("displays concrete expiry date when utkastUtloperDato is present", async () => {
     mockFetch.mockResolvedValue({
       error: null,
