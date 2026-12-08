@@ -22,7 +22,7 @@ interface Props {
 const tekster = {
   overskrift: "Del oppfølgingsplanen med fastlege og Nav",
   beskrivelse:
-    "Det er et krav om å dele oppfølgingsplanen med fastlegen innen de første 4 ukene av sykefraværsperioden. I tillegg kan du dele den med Nav når du selv ønsker eller senest én uke før dialogmøte med Nav (Nav kan også be om å få den tilsendt).",
+    "Du må dele planen med fastlegen innen 4 uker etter at sykefraværet startet. Du kan dele den med Nav når du vil, men senest én uke før dialogmøtet. Nav kan også be om å få planen.",
   knapp: "Del planen",
   fastlegeHjelpetekst:
     "Hensikten er at fastlegen har innsikt i arbeidssituasjonen før neste konsultasjon med den som er sykmeldt.",
