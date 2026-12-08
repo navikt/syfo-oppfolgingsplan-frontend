@@ -68,7 +68,7 @@ describe("DelAktivPlanMedLegeEllerNav", () => {
 
       expect(
         screen.getByText(
-          /Det er et krav om å dele oppfølgingsplanen med fastlegen innen de første 4 ukene av sykefraværsperioden./i,
+          /Du må dele planen med fastlegen innen 4 uker etter at sykefraværet startet./i,
         ),
       ).toBeInTheDocument();
     });
