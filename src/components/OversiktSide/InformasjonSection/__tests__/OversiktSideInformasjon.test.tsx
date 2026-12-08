@@ -51,7 +51,7 @@ describe("OversiktSideInformasjon", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Del planen med fastlegen innen 4 uker. Du kan sende den til Nav når som helst i forløpet. Hensikten er å gi et bilde av arbeidssituasjonen til den som er sykmeldt.",
+        "Del planen med fastlegen innen 4 uker. Du kan dele den med Nav når som helst i forløpet. Hensikten er å gi et bilde av arbeidssituasjonen til den som er sykmeldt.",
       ),
     ).toBeInTheDocument();
 

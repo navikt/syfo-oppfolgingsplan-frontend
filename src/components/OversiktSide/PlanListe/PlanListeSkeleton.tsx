@@ -28,10 +28,10 @@ function PlanLinkCardSkeleton({ isAktiv = false }: { isAktiv?: boolean }) {
             Delt med den ansatte
           </Skeleton>
           <Skeleton variant="rounded" height={22}>
-            Ikke sendt til fastlege
+            Ikke delt med fastlege
           </Skeleton>
           <Skeleton variant="rounded" height={22}>
-            Ikke sendt til Nav
+            Ikke delt med Nav
           </Skeleton>
         </HStack>
       </LinkCardFooter>

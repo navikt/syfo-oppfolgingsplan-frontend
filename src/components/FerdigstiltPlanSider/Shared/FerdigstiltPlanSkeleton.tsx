@@ -57,10 +57,10 @@ export default function FerdigstiltPlanSkeleton() {
               Delt med den ansatte
             </Skeleton>
             <Skeleton variant="rounded" height={24}>
-              Ikke sendt til fastlege
+              Ikke delt med fastlege
             </Skeleton>
             <Skeleton variant="rounded" height={24}>
-              Ikke sendt til Nav
+              Ikke delt med Nav
             </Skeleton>
           </HStack>
         </VStack>

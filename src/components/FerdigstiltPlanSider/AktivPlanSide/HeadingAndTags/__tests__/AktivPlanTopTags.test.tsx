@@ -14,8 +14,8 @@ const MOCK_LEDER_ID = "test-leder-123";
 
 // Datoformatet skjuler året når delingen skjedde inneværende år, derfor er
 // årstallet valgfritt i regexene under.
-const SENDT_TIL_FASTLEGE_MED_DATO = /^Sendt til fastlege 15\. januar( \d{4})?$/;
-const SENDT_TIL_NAV_MED_DATO = /^Sendt til Nav 3\. februar( \d{4})?$/;
+const DELT_MED_FASTLEGE_MED_DATO = /^Delt med fastlege 15\. januar( \d{4})?$/;
+const DELT_MED_NAV_MED_DATO = /^Delt med Nav 3\. februar( \d{4})?$/;
 
 vi.mock("next/navigation", async () => {
   const { mockNextNavigation } = await import(
@@ -51,22 +51,22 @@ describe("AktivPlanTopTags", () => {
   test("viser dato for deling med både fastlege og Nav", () => {
     renderTopTags("2026-01-15T10:00:00Z", "2026-02-03T11:00:00Z");
 
-    expect(screen.getByText(SENDT_TIL_FASTLEGE_MED_DATO)).toBeInTheDocument();
-    expect(screen.getByText(SENDT_TIL_NAV_MED_DATO)).toBeInTheDocument();
+    expect(screen.getByText(DELT_MED_FASTLEGE_MED_DATO)).toBeInTheDocument();
+    expect(screen.getByText(DELT_MED_NAV_MED_DATO)).toBeInTheDocument();
   });
 
   test("viser dato kun for mottakeren som har fått planen", () => {
     renderTopTags("2026-01-15T10:00:00Z", null);
 
-    expect(screen.getByText(SENDT_TIL_FASTLEGE_MED_DATO)).toBeInTheDocument();
-    expect(screen.getByText("Ikke sendt til Nav")).toBeInTheDocument();
+    expect(screen.getByText(DELT_MED_FASTLEGE_MED_DATO)).toBeInTheDocument();
+    expect(screen.getByText("Ikke delt med Nav")).toBeInTheDocument();
   });
 
   test("viser status uten dato når planen ikke er delt", () => {
     renderTopTags();
 
-    expect(screen.getByText("Ikke sendt til fastlege")).toBeInTheDocument();
-    expect(screen.getByText("Ikke sendt til Nav")).toBeInTheDocument();
+    expect(screen.getByText("Ikke delt med fastlege")).toBeInTheDocument();
+    expect(screen.getByText("Ikke delt med Nav")).toBeInTheDocument();
   });
 
   test("oppdaterer taggen med dato etter vellykket deling, uten sideoppdatering", async () => {
@@ -88,13 +88,13 @@ describe("AktivPlanTopTags", () => {
       </PlanDelingProvider>,
     );
 
-    expect(screen.getByText("Ikke sendt til Nav")).toBeInTheDocument();
+    expect(screen.getByText("Ikke delt med Nav")).toBeInTheDocument();
 
     await user.click(screen.getByRole("checkbox", { name: /nav-veileder/i }));
     await user.click(screen.getByRole("button", { name: /del planen/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(SENDT_TIL_NAV_MED_DATO)).toBeInTheDocument();
+      expect(screen.getByText(DELT_MED_NAV_MED_DATO)).toBeInTheDocument();
     });
 
     delMedVeilederSpy.mockRestore();
@@ -111,7 +111,7 @@ describe("PlanDelingStatusTags uten delingstidspunkt", () => {
       <PlanDelingStatusTags tagSize="small" isDeltMedLege isDeltMedVeileder />,
     );
 
-    expect(screen.getByText("Sendt til fastlege")).toBeInTheDocument();
-    expect(screen.getByText("Sendt til Nav")).toBeInTheDocument();
+    expect(screen.getByText("Delt med fastlege")).toBeInTheDocument();
+    expect(screen.getByText("Delt med Nav")).toBeInTheDocument();
   });
 });
