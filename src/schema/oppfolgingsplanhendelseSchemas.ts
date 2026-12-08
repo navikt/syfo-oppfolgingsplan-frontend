@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ferdigstiltPlanMetadataSchema } from "./ferdigstiltPlanMetadataSchema";
+import { foresporselOmPlanSchema } from "./foresporselOmPlanSchema";
 import { organizationDetailsSchema } from "./organizationDetailsSchema";
 import { meldtAvSchema } from "./unntaksvurderingSchemas";
 
@@ -24,6 +25,8 @@ export const oppfolgingsplanhendelseSchema = z.discriminatedUnion("type", [
 export const sykmeldtVirksomhetsoversiktSchema = z.object({
   virksomhet: organizationDetailsSchema,
   oppfolgingsplanhendelser: z.array(oppfolgingsplanhendelseSchema),
+  // Optional until syfo-oppfolgingsplan-backend sends it in every environment.
+  foresporselOmPlan: foresporselOmPlanSchema.optional(),
 });
 
 export type OppfolgingsplanHendelse = z.infer<

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
+import type { ForesporselOmPlan } from "@/schema/foresporselOmPlanSchema";
 import type { OppfolgingsplanerOversiktForSM } from "@/schema/oversiktResponseSchemas";
-import { lagSykmeldtPlanoversikt } from "../lagSykmeldtPlanoversikt";
+import {
+  type ForesporselOmPlanState,
+  lagSykmeldtPlanoversikt,
+} from "../lagSykmeldtPlanoversikt";
 
 const organization = { orgNumber: "123456789", orgName: "Holmen skole" };
 const plan = {
@@ -46,17 +50,18 @@ describe("lagSykmeldtPlanoversikt", () => {
       ],
     });
 
-    expect(
-      resultat.gjeldendeHendelser.map(({ hendelse }) => hendelse.id),
-    ).toEqual([plan.id, "annen-plan"]);
+    expect(resultat.gjeldende.map(({ hendelse }) => hendelse?.id)).toEqual([
+      plan.id,
+      "annen-plan",
+    ]);
   });
 
   test("bruker første synlige hendelse som gjeldende uten egen statusutledning", () => {
     const resultat = lagSykmeldtPlanoversikt(oversiktMed(plan, unntak));
 
-    expect(
-      resultat.gjeldendeHendelser.map(({ hendelse }) => hendelse.id),
-    ).toEqual([plan.id]);
+    expect(resultat.gjeldende.map(({ hendelse }) => hendelse?.id)).toEqual([
+      plan.id,
+    ]);
     expect(
       resultat.tidligereHendelser.map(({ hendelse }) => hendelse.id),
     ).toEqual([unntak.id]);
@@ -69,9 +74,88 @@ describe("lagSykmeldtPlanoversikt", () => {
     };
     const resultat = lagSykmeldtPlanoversikt(oversiktMed(nyereUnntak, plan));
 
-    expect(resultat.gjeldendeHendelser[0]?.hendelse.id).toBe(nyereUnntak.id);
+    expect(resultat.gjeldende[0]?.hendelse?.id).toBe(nyereUnntak.id);
     expect(
       resultat.tidligereHendelser.map(({ hendelse }) => hendelse.id),
     ).toEqual([nyereUnntak.id, plan.id]);
+  });
+
+  test.each<{
+    description: string;
+    foresporselOmPlan: ForesporselOmPlan | undefined;
+    expected: ForesporselOmPlanState | null;
+  }>([
+    {
+      description: "tilbyr knappen når backend tillater forespørsel",
+      foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
+      expected: { status: "kan-be-om-plan" },
+    },
+    {
+      description: "viser kvitteringen når forespørselen er sendt",
+      foresporselOmPlan: {
+        kanBeOmPlan: false,
+        opprettetTidspunkt: "2025-01-22T12:33:00Z",
+      },
+      expected: {
+        status: "sent",
+        opprettetTidspunkt: "2025-01-22T12:33:00Z",
+      },
+    },
+    {
+      description: "tilbyr knappen når backend tillater en ny forespørsel",
+      foresporselOmPlan: {
+        kanBeOmPlan: true,
+        opprettetTidspunkt: "2025-01-22T12:33:00Z",
+      },
+      expected: { status: "kan-be-om-plan" },
+    },
+    {
+      description:
+        "utelater virksomheten når backend ikke tillater forespørsel",
+      foresporselOmPlan: { kanBeOmPlan: false, opprettetTidspunkt: null },
+      expected: null,
+    },
+    {
+      description: "utelater virksomheten når backend ikke sender status",
+      foresporselOmPlan: undefined,
+      expected: null,
+    },
+  ])(
+    "$description for virksomhet uten plan eller unntak",
+    ({ foresporselOmPlan, expected }) => {
+      const result = lagSykmeldtPlanoversikt({
+        virksomhetsnumreMedAktivSykmelding: [organization.orgNumber],
+        virksomheter: [
+          {
+            virksomhet: organization,
+            oppfolgingsplanhendelser: [],
+            foresporselOmPlan,
+          },
+        ],
+      });
+
+      expect(result.gjeldende).toEqual(
+        expected === null
+          ? []
+          : [{ organization, hendelse: null, foresporselOmPlan: expected }],
+      );
+    },
+  );
+
+  test("viser aktiv plan uten forespørsel selv om backend tillater forespørsel", () => {
+    const result = lagSykmeldtPlanoversikt({
+      virksomhetsnumreMedAktivSykmelding: [organization.orgNumber],
+      virksomheter: [
+        {
+          virksomhet: organization,
+          oppfolgingsplanhendelser: [plan],
+          foresporselOmPlan: { kanBeOmPlan: true, opprettetTidspunkt: null },
+        },
+      ],
+    });
+
+    expect(result.gjeldende).toEqual([
+      { organization, hendelse: plan, foresporselOmPlan: null },
+    ]);
   });
 });

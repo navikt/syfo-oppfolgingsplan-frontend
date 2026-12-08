@@ -21,6 +21,8 @@ export const RuntimeErrorEvent = {
     "oppfolgingsplan_sykmeldt_oversikt_fetch_failed",
   OPPFOLGINGSPLAN_SYKMELDT_PDF_FETCH_FAILED:
     "oppfolgingsplan_sykmeldt_pdf_fetch_failed",
+  OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT_FAILED:
+    "oppfolgingsplan_sykmeldt_foresporsel_om_plan_submit_failed",
   OPPFOLGINGSPLAN_DEL_MED_LEGE_FAILED: "oppfolgingsplan_del_med_lege_failed",
   OPPFOLGINGSPLAN_DEL_MED_NAV_VEILEDER_FAILED:
     "oppfolgingsplan_del_med_nav_veileder_failed",
@@ -69,6 +71,8 @@ export const RuntimeErrorOperation = {
   OPPFOLGINGSPLAN_SYKMELDT_OVERSIKT_FETCH:
     "oppfolgingsplan_sykmeldt_oversikt_fetch",
   OPPFOLGINGSPLAN_SYKMELDT_PDF_FETCH: "oppfolgingsplan_sykmeldt_pdf_fetch",
+  OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT:
+    "oppfolgingsplan_sykmeldt_foresporsel_om_plan_submit",
   OPPFOLGINGSPLAN_DEL_MED_LEGE: "oppfolgingsplan_del_med_lege",
   OPPFOLGINGSPLAN_DEL_MED_NAV_VEILEDER: "oppfolgingsplan_del_med_nav_veileder",
   OPPFOLGINGSPLAN_FERDIGSTILLING: "oppfolgingsplan_ferdigstilling",
@@ -105,6 +109,8 @@ export const runtimeErrorOperationByEvent = {
     RuntimeErrorOperation.OPPFOLGINGSPLAN_SYKMELDT_OVERSIKT_FETCH,
   [RuntimeErrorEvent.OPPFOLGINGSPLAN_SYKMELDT_PDF_FETCH_FAILED]:
     RuntimeErrorOperation.OPPFOLGINGSPLAN_SYKMELDT_PDF_FETCH,
+  [RuntimeErrorEvent.OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT_FAILED]:
+    RuntimeErrorOperation.OPPFOLGINGSPLAN_SYKMELDT_FORESPORSEL_OM_PLAN_SUBMIT,
   [RuntimeErrorEvent.OPPFOLGINGSPLAN_DEL_MED_LEGE_FAILED]:
     RuntimeErrorOperation.OPPFOLGINGSPLAN_DEL_MED_LEGE,
   [RuntimeErrorEvent.OPPFOLGINGSPLAN_DEL_MED_NAV_VEILEDER_FAILED]:

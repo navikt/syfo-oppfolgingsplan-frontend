@@ -1,9 +1,10 @@
-import { InlineMessage, LocalAlert, VStack } from "@navikt/ds-react";
+import { BodyLong, InlineMessage, LocalAlert, VStack } from "@navikt/ds-react";
 import {
   LocalAlertContent,
   LocalAlertHeader,
   LocalAlertTitle,
 } from "@navikt/ds-react/LocalAlert";
+import type { ReactNode } from "react";
 import {
   getSMAktivPlanHref,
   getSMTidligerePlanHref,
@@ -15,7 +16,13 @@ import TidligerePlanLinkCard from "@/components/OversiktSide/PlanListe/PlanLinkC
 import PlanListeDel from "@/components/OversiktSide/PlanListe/PlanListeDel";
 import { UnntaksvurderingInfoCard } from "@/components/OversiktSide/PlanListe/UnntaksvurderingInfoCard";
 import { hentSykmeldtPlanoversikt } from "@/server/fetchData/sykmeldt/hentSykmeldtPlanoversikt";
-import type { SykmeldtPlanoversikt } from "@/server/fetchData/sykmeldt/lagSykmeldtPlanoversikt";
+import type {
+  ForesporselOmPlanState,
+  GjeldendeForVirksomhet,
+  SykmeldtPlanoversikt,
+} from "@/server/fetchData/sykmeldt/lagSykmeldtPlanoversikt";
+import { getDistinctVirksomhetsnavn } from "@/ui-helpers/virksomhetsnavn";
+import { ForesporselOmPlanAction } from "./ForesporselOmPlanAction";
 import {
   DetteKanDuBidraMed,
   ForberedelseTilSamtale,
@@ -39,40 +46,49 @@ export default async function OversiktInnholdForSykmeldt() {
   );
 }
 
-function harGjeldendeUnntak({
-  gjeldendeHendelser,
-}: SykmeldtPlanoversikt): boolean {
-  return gjeldendeHendelser.some(
-    ({ hendelse }) => hendelse.type === "PLAN_IKKE_NODVENDIG",
+function harGjeldendeUnntak({ gjeldende }: SykmeldtPlanoversikt): boolean {
+  return gjeldende.some(
+    ({ hendelse }) => hendelse?.type === "PLAN_IKKE_NODVENDIG",
   );
 }
 
 function SykmeldtPlanListe({
-  oversikt: { gjeldendeHendelser, tidligereHendelser, harFerdigstiltePlaner },
+  oversikt: {
+    gjeldende,
+    tidligereHendelser,
+    harFerdigstiltePlaner,
+    hasMultipleVirksomheter,
+  },
 }: {
   oversikt: SykmeldtPlanoversikt;
 }) {
+  const organizations = gjeldende.map(({ organization }) => organization);
+
   return (
     <section className="mb-8">
-      {gjeldendeHendelser.length === 0 && <IngenAktivPlanAlert />}
-      {gjeldendeHendelser.length > 0 && (
+      {gjeldende.length === 0 && (
+        <IngenAktivPlanAlert
+          title="Du har ikke en aktiv oppfølgingsplan"
+          className="mb-8"
+        >
+          Dersom du og lederen din ikke har laget en plan ennå, kan du be om at
+          dere gjør det sammen.
+        </IngenAktivPlanAlert>
+      )}
+      {gjeldende.length > 0 && (
         <PlanListeDel>
           <VStack gap="space-16">
-            {gjeldendeHendelser.map(({ organization, hendelse }) =>
-              hendelse.type === "FERDIGSTILT_PLAN" ? (
-                <AktivPlanLinkCard
-                  key={hendelse.id}
-                  aktivPlan={hendelse}
-                  linkCardTitle={organization.orgName ?? organization.orgNumber}
-                  href={getSMAktivPlanHref(hendelse.id)}
-                />
-              ) : (
-                <UnntaksvurderingInfoCard
-                  key={hendelse.id}
-                  unntaksvurdering={{ ...hendelse, organization }}
-                />
-              ),
-            )}
+            {gjeldende.map((virksomhet) => (
+              <GjeldendeContent
+                key={virksomhet.organization.orgNumber}
+                virksomhet={virksomhet}
+                virksomhetsnavn={getDistinctVirksomhetsnavn(
+                  virksomhet.organization,
+                  organizations,
+                )}
+                showVirksomhetsnavn={hasMultipleVirksomheter}
+              />
+            ))}
           </VStack>
         </PlanListeDel>
       )}
@@ -109,18 +125,109 @@ function SykmeldtPlanListe({
   );
 }
 
-function IngenAktivPlanAlert() {
+function GjeldendeContent({
+  virksomhet: { organization, hendelse, foresporselOmPlan },
+  virksomhetsnavn,
+  showVirksomhetsnavn,
+}: {
+  virksomhet: GjeldendeForVirksomhet;
+  /** Distinguishes the virksomhet from the others in the overview. */
+  virksomhetsnavn: string;
+  showVirksomhetsnavn: boolean;
+}) {
+  if (hendelse?.type === "FERDIGSTILT_PLAN") {
+    return (
+      <AktivPlanLinkCard
+        aktivPlan={hendelse}
+        linkCardTitle={organization.orgName ?? organization.orgNumber}
+        href={getSMAktivPlanHref(hendelse.id)}
+      />
+    );
+  }
+
+  if (hendelse?.type === "PLAN_IKKE_NODVENDIG") {
+    return (
+      <UnntaksvurderingInfoCard
+        unntaksvurdering={{ ...hendelse, organization }}
+        virksomhetsnavn={virksomhetsnavn}
+        foresporselOmPlan={foresporselOmPlan}
+      />
+    );
+  }
+
+  const title = showVirksomhetsnavn
+    ? `Du har ikke en aktiv oppfølgingsplan hos ${virksomhetsnavn}`
+    : "Du har ikke en aktiv oppfølgingsplan";
+
   return (
-    <LocalAlert status="announcement" className="mb-8">
+    <IngenAktivPlanAlert title={title}>
+      {foresporselOmPlan ? (
+        <IngenAktivPlanForesporsel
+          organisasjonsnummer={organization.orgNumber}
+          virksomhetsnavn={virksomhetsnavn}
+          foresporselOmPlan={foresporselOmPlan}
+          showNoPlanOnPage={!showVirksomhetsnavn}
+        />
+      ) : (
+        "Dersom du og lederen din ikke har laget en plan ennå, kan du be om at dere gjør det sammen."
+      )}
+    </IngenAktivPlanAlert>
+  );
+}
+
+function IngenAktivPlanForesporsel({
+  organisasjonsnummer,
+  virksomhetsnavn,
+  foresporselOmPlan,
+  showNoPlanOnPage,
+}: {
+  organisasjonsnummer: string;
+  virksomhetsnavn: string;
+  foresporselOmPlan: ForesporselOmPlanState;
+  /** False with several virksomheter, because their plans can be on the page. */
+  showNoPlanOnPage: boolean;
+}) {
+  return (
+    <VStack gap="space-16">
+      <BodyLong>
+        {showNoPlanOnPage && "Du har ingen oppfølgingsplan på denne siden. "}
+        Hvis du mener det er behov for å lage en plan nå, kan du be lederen din
+        om å begynne på en oppfølgingsplan.
+        {foresporselOmPlan.status === "kan-be-om-plan" &&
+          " Når du trykker på knappen nedenfor, sendes et varsel til lederen din."}
+      </BodyLong>
+      <ForesporselOmPlanAction
+        organisasjonsnummer={organisasjonsnummer}
+        virksomhetsnavn={virksomhetsnavn}
+        state={foresporselOmPlan}
+      />
+    </VStack>
+  );
+}
+
+function IngenAktivPlanAlert({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    // Shown on page load, so it is neither an announced alert nor a landmark.
+    // role="none" survives the server-to-client props; undefined would be
+    // dropped there, and LocalAlert would fall back to role="alert".
+    <LocalAlert
+      status="announcement"
+      as="div"
+      role="none"
+      className={className}
+    >
       <LocalAlertHeader>
-        <LocalAlertTitle as="h3">
-          Du har ikke en aktiv oppfølgingsplan
-        </LocalAlertTitle>
+        <LocalAlertTitle as="h3">{title}</LocalAlertTitle>
       </LocalAlertHeader>
-      <LocalAlertContent>
-        Dersom du og lederen din ikke har laget en plan ennå, kan du be om at
-        dere gjør det sammen.
-      </LocalAlertContent>
+      <LocalAlertContent>{children}</LocalAlertContent>
     </LocalAlert>
   );
 }

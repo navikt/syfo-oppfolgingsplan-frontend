@@ -1,7 +1,9 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import OversiktInnholdForSykmeldt from "@/components/OversiktSide/Sykmeldt/OversiktInnholdForSykmeldt";
+import type { OppfolgingsplanerOversiktForSM } from "@/schema/oversiktResponseSchemas";
+import { sendForesporselOmPlanServerAction } from "@/server/actions/sendForesporselOmPlan";
 import {
   mockOversiktDataMedPlanerForSM,
   mockOversiktDataMedUnntaksvurderingerForSM,
@@ -10,10 +12,15 @@ import {
 } from "@/server/fetchData/mockData/mockOversiktData";
 import { hentSykmeldtPlanoversikt } from "@/server/fetchData/sykmeldt/hentSykmeldtPlanoversikt";
 import { lagSykmeldtPlanoversikt } from "@/server/fetchData/sykmeldt/lagSykmeldtPlanoversikt";
+import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
 import { renderAsync } from "@/test/test-utils";
 
 vi.mock("@/server/fetchData/sykmeldt/hentSykmeldtPlanoversikt", () => ({
   hentSykmeldtPlanoversikt: vi.fn(),
+}));
+
+vi.mock("@/server/actions/sendForesporselOmPlan", () => ({
+  sendForesporselOmPlanServerAction: vi.fn(),
 }));
 
 vi.mock("next/navigation", async () => {
@@ -24,6 +31,7 @@ vi.mock("next/navigation", async () => {
 });
 
 const mockHentSykmeldtPlanoversikt = vi.mocked(hentSykmeldtPlanoversikt);
+const mockSendForesporselOmPlan = vi.mocked(sendForesporselOmPlanServerAction);
 
 describe("OversiktInnholdForSykmeldt", () => {
   beforeEach(() => {
@@ -308,5 +316,492 @@ describe("OversiktInnholdForSykmeldt", () => {
     expect(
       screen.queryByRole("button", { name: "Gi tilbakemelding" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("OversiktInnholdForSykmeldt – be lederen om en oppfølgingsplan", () => {
+  type Virksomhetsoversikt =
+    OppfolgingsplanerOversiktForSM["virksomheter"][number];
+
+  const holmenSkole = { orgNumber: "123456789", orgName: "Holmen skole" };
+  const otherVirksomhet = { orgNumber: "987654321", orgName: null };
+  const kanBeOmPlan = { kanBeOmPlan: true, opprettetTidspunkt: null };
+  const sent = {
+    kanBeOmPlan: false,
+    opprettetTidspunkt: "2025-01-22T12:33:00Z",
+  };
+  const unntak = {
+    type: "PLAN_IKKE_NODVENDIG" as const,
+    id: "323e4567-e89b-12d3-a456-426614174010",
+    meldtTidspunkt: "2026-02-10T09:12:00Z",
+    meldtAv: { navn: "Maren Hegna", rolle: "ARBEIDSGIVER" as const },
+  };
+  const beOmPlanButton = {
+    name: /^Be lederen din om en oppfølgingsplan/,
+  } as const;
+
+  function planoversiktWith(...virksomheter: Virksomhetsoversikt[]) {
+    return lagSykmeldtPlanoversikt({
+      virksomhetsnumreMedAktivSykmelding: virksomheter.map(
+        ({ virksomhet }) => virksomhet.orgNumber,
+      ),
+      virksomheter,
+    });
+  }
+
+  function withoutPlan(
+    foresporselOmPlan: Virksomhetsoversikt["foresporselOmPlan"],
+    virksomhet: Virksomhetsoversikt["virksomhet"] = holmenSkole,
+  ): Virksomhetsoversikt {
+    return { virksomhet, oppfolgingsplanhendelser: [], foresporselOmPlan };
+  }
+
+  async function tabTo(
+    user: ReturnType<typeof userEvent.setup>,
+    element: HTMLElement,
+  ) {
+    for (
+      let step = 0;
+      step < 20 && document.activeElement !== element;
+      step++
+    ) {
+      await user.tab();
+    }
+    expect(element).toHaveFocus();
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Also drops queued one-time implementations from earlier tests.
+    mockSendForesporselOmPlan.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test("tilbyr knappen i varselet når virksomheten ikke har en aktiv plan", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(kanBeOmPlan)),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByRole("heading", {
+        name: /Du har ikke en aktiv oppfølgingsplan$/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Du har ingen oppfølgingsplan på denne siden. Hvis du mener det er behov for å lage en plan nå, kan du be lederen din om å begynne på en oppfølgingsplan. Når du trykker på knappen nedenfor, sendes et varsel til lederen din.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", beOmPlanButton)).toBeInTheDocument();
+  });
+
+  test("tilbyr knappen i unntakskortet når lederen har meldt at plan ikke er nødvendig", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith({
+        virksomhet: holmenSkole,
+        oppfolgingsplanhendelser: [unntak],
+        foresporselOmPlan: kanBeOmPlan,
+      }),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    const unntakCard = screen
+      .getByRole("heading", {
+        name: "Nav har fått melding om at det ikke er behov for oppfølgingsplan",
+      })
+      .closest("article");
+    if (!unntakCard) throw new Error("Expected the unntak card");
+
+    expect(
+      within(unntakCard).getByText(
+        /Dersom det ikke stemmer, anbefaler vi at du ber lederen din om å begynne på en oppfølgingsplan\. Når du trykker på knappen nedenfor, sendes et varsel til lederen din\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(unntakCard).getByRole("button", beOmPlanButton),
+    ).toBeInTheDocument();
+  });
+
+  test.each<{
+    description: string;
+    virksomhet: Virksomhetsoversikt;
+    expectedText: string | RegExp;
+  }>([
+    {
+      description: "varselet",
+      virksomhet: withoutPlan(undefined),
+      expectedText:
+        "Dersom du og lederen din ikke har laget en plan ennå, kan du be om at dere gjør det sammen.",
+    },
+    {
+      description: "unntakskortet",
+      virksomhet: {
+        virksomhet: holmenSkole,
+        oppfolgingsplanhendelser: [unntak],
+      },
+      expectedText:
+        /Dersom det ikke stemmer, anbefaler vi at du tar kontakt med lederen din\.$/,
+    },
+  ])(
+    "viser $description som i dag når backend ikke sender foresporselOmPlan",
+    async ({ virksomhet, expectedText }) => {
+      mockHentSykmeldtPlanoversikt.mockResolvedValue(
+        planoversiktWith(virksomhet),
+      );
+
+      await renderAsync(OversiktInnholdForSykmeldt());
+
+      expect(screen.getByText(expectedText)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", beOmPlanButton),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  test("viser kvittering med tidspunktet fra backend i stedet for knappen", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(sent)),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByText(
+        "Varsel sendt til lederen din 22. januar 2025 kl. 13:33",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/knappen nedenfor/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", beOmPlanButton),
+    ).not.toBeInTheDocument();
+    expect(document.body).toHaveFocus();
+  });
+
+  test("viser virksomhetsnavnet i varselet når sykmeldt har flere virksomheter", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withoutPlan(kanBeOmPlan),
+        withoutPlan(kanBeOmPlan, otherVirksomhet),
+      ),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByRole("heading", {
+        name: /Du har ikke en aktiv oppfølgingsplan hos Holmen skole$/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /Du har ikke en aktiv oppfølgingsplan hos arbeidsgiveren med org\.nr\. 987654321$/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Du har ingen oppfølgingsplan på denne siden/),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", beOmPlanButton)).toHaveLength(2);
+  });
+
+  test("viser virksomhetsnavnet når sykmeldt har flere virksomheter, også når bare én vises", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withoutPlan(kanBeOmPlan),
+        withoutPlan(
+          { kanBeOmPlan: false, opprettetTidspunkt: null },
+          otherVirksomhet,
+        ),
+      ),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByRole("heading", {
+        name: /Du har ikke en aktiv oppfølgingsplan hos Holmen skole$/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", beOmPlanButton)).toHaveLength(1);
+  });
+
+  test("skiller knappene når virksomheter har samme navn eller mangler navn", async () => {
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withoutPlan(kanBeOmPlan),
+        withoutPlan(kanBeOmPlan, {
+          orgNumber: "111111111",
+          orgName: "Holmen skole",
+        }),
+        withoutPlan(kanBeOmPlan, { orgNumber: "987654321", orgName: " " }),
+      ),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    for (const virksomhetsnavn of [
+      "Holmen skole (org.nr. 123456789)",
+      "Holmen skole (org.nr. 111111111)",
+      "arbeidsgiveren med org.nr. 987654321",
+    ]) {
+      expect(
+        screen.getByRole("button", {
+          name: `Be lederen din om en oppfølgingsplan, ${virksomhetsnavn}`,
+        }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  test("sender for riktig virksomhet med tastaturet og fortsetter fra kvitteringen", async () => {
+    mockSendForesporselOmPlan.mockResolvedValue({ error: null });
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withoutPlan(kanBeOmPlan),
+        withoutPlan(kanBeOmPlan, otherVirksomhet),
+      ),
+    );
+    const user = userEvent.setup();
+    const { rerender } = await renderAsync(OversiktInnholdForSykmeldt());
+
+    await tabTo(
+      user,
+      screen.getByRole("button", {
+        name: "Be lederen din om en oppfølgingsplan, Holmen skole",
+      }),
+    );
+    await user.keyboard("{Enter}");
+
+    expect(mockSendForesporselOmPlan).toHaveBeenCalledWith("123456789");
+
+    // The server action calls refresh(), which renders the page with new data.
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withoutPlan(sent),
+        withoutPlan(kanBeOmPlan, otherVirksomhet),
+      ),
+    );
+    rerender(await OversiktInnholdForSykmeldt());
+
+    const receipt = screen.getByText(
+      "Varsel sendt til lederen din 22. januar 2025 kl. 13:33",
+    );
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(receipt);
+
+    await user.tab();
+    expect(
+      screen.getByRole("button", {
+        name: "Be lederen din om en oppfølgingsplan, arbeidsgiveren med org.nr. 987654321",
+      }),
+    ).toHaveFocus();
+  });
+
+  test.each([
+    {
+      description: "når backend avviser forespørselen",
+      simulateFailure: () =>
+        mockSendForesporselOmPlan.mockResolvedValue({
+          error: { type: "INTERNAL_SERVER_ERROR" },
+        }),
+      errorMessage:
+        "Vi kunne ikke sende varselet til lederen din. Prøv igjen senere.",
+    },
+    {
+      description: "når forbindelsen til tjenesten brytes",
+      simulateFailure: () =>
+        mockSendForesporselOmPlan.mockRejectedValue(
+          new TypeError("Failed to fetch"),
+        ),
+      errorMessage:
+        "Vi fikk ikke kontakt med tjenesten. Sjekk nettverket ditt og prøv igjen.",
+    },
+    {
+      description: "når backend ikke finner nærmeste leder",
+      simulateFailure: () =>
+        mockSendForesporselOmPlan.mockResolvedValue({
+          error: { type: "NARMESTE_LEDER_NOT_FOUND" },
+        }),
+      errorMessage:
+        "Vi kunne ikke sende varselet, fordi vi ikke vet hvem som er lederen din. Kontakt arbeidsgiveren din og be om en oppfølgingsplan.",
+    },
+  ])(
+    "viser feilmelding og lar sykmeldt prøve igjen $description",
+    async ({ simulateFailure, errorMessage }) => {
+      simulateFailure();
+      mockHentSykmeldtPlanoversikt.mockResolvedValue(
+        planoversiktWith(withoutPlan(kanBeOmPlan)),
+      );
+      const user = userEvent.setup();
+      await renderAsync(OversiktInnholdForSykmeldt());
+
+      await user.click(screen.getByRole("button", beOmPlanButton));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(errorMessage);
+      expect(screen.getByRole("button", beOmPlanButton)).toBeEnabled();
+    },
+  );
+
+  test("kunngjør hver feil og gir knappen fokus igjen, slik at sykmeldt kan prøve på nytt med tastaturet", async () => {
+    const failure: FetchUpdateResult = {
+      error: { type: "INTERNAL_SERVER_ERROR" },
+    };
+    const pendingAttempts: Array<(result: FetchUpdateResult) => void> = [];
+    mockSendForesporselOmPlan.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          pendingAttempts.push(resolve);
+        }),
+    );
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(kanBeOmPlan)),
+    );
+    const user = userEvent.setup();
+    await renderAsync(OversiktInnholdForSykmeldt());
+    await tabTo(user, screen.getByRole("button", beOmPlanButton));
+
+    try {
+      for (const attempt of [1, 2]) {
+        await user.keyboard("{Enter}");
+        await waitFor(() =>
+          expect(mockSendForesporselOmPlan).toHaveBeenCalledTimes(attempt),
+        );
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        // Browsers move focus to body when the loading button is disabled.
+        (document.activeElement as HTMLElement | null)?.blur();
+
+        pendingAttempts.shift()?.(failure);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Vi kunne ikke sende varselet til lederen din. Prøv igjen senere.",
+        );
+        expect(screen.getByRole("button", beOmPlanButton)).toHaveFocus();
+      }
+    } finally {
+      // An unresolved async action would also hold back later tests' actions.
+      for (const resolve of pendingAttempts) resolve(failure);
+    }
+  });
+
+  test("tar ikke fokuset fra kontrollen sykmeldt har gått videre til, men leser opp kvitteringen", async () => {
+    let resolveRequest: ((result: FetchUpdateResult) => void) | undefined;
+    mockSendForesporselOmPlan.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(kanBeOmPlan)),
+    );
+    const user = userEvent.setup();
+    const { rerender } = await renderAsync(OversiktInnholdForSykmeldt());
+    const button = screen.getByRole("button", beOmPlanButton);
+    await tabTo(user, button);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(mockSendForesporselOmPlan).toHaveBeenCalled());
+
+    let control: Element | null;
+    try {
+      // Browsers move focus to body when the loading button is disabled.
+      (document.activeElement as HTMLElement | null)?.blur();
+      await user.tab();
+      control = document.activeElement;
+      expect(control).not.toBe(document.body);
+      // The region must exist before the receipt, or screen readers miss it.
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    } finally {
+      resolveRequest?.({ error: null });
+    }
+    await waitFor(() => expect(button).toBeEnabled());
+
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(sent)),
+    );
+    rerender(await OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByText(
+        "Varsel sendt til lederen din 22. januar 2025 kl. 13:33",
+      ),
+    ).toBeInTheDocument();
+    expect(control).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Varsel sendt til lederen din 22. januar 2025 kl. 13:33, Holmen skole",
+    );
+  });
+
+  test("skiller unntakskortene når virksomheter har samme navn eller mangler navn", async () => {
+    const withUnntak = (
+      virksomhet: Virksomhetsoversikt["virksomhet"],
+    ): Virksomhetsoversikt => ({
+      virksomhet,
+      oppfolgingsplanhendelser: [
+        { ...unntak, id: `unntak-${virksomhet.orgNumber}` },
+      ],
+      foresporselOmPlan: kanBeOmPlan,
+    });
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(
+        withUnntak(holmenSkole),
+        withUnntak({ orgNumber: "111111111", orgName: "Holmen skole" }),
+        withUnntak({ orgNumber: "987654321", orgName: " " }),
+      ),
+    );
+
+    await renderAsync(OversiktInnholdForSykmeldt());
+
+    for (const [expectedText, virksomhetsnavn] of [
+      [
+        /^Lederen din i Holmen skole \(org\.nr\. 123456789\) har meldt fra/,
+        "Holmen skole (org.nr. 123456789)",
+      ],
+      [
+        /^Lederen din i Holmen skole \(org\.nr\. 111111111\) har meldt fra/,
+        "Holmen skole (org.nr. 111111111)",
+      ],
+      [
+        /^Lederen din hos arbeidsgiveren med org\.nr\. 987654321 har meldt fra/,
+        "arbeidsgiveren med org.nr. 987654321",
+      ],
+    ] as const) {
+      expect(screen.getByText(expectedText)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: `Be lederen din om en oppfølgingsplan, ${virksomhetsnavn}`,
+        }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  test("lar ikke en senere kvittering ta fokus etter en mislykket forespørsel", async () => {
+    mockSendForesporselOmPlan.mockResolvedValue({
+      error: { type: "INTERNAL_SERVER_ERROR" },
+    });
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(kanBeOmPlan)),
+    );
+    const user = userEvent.setup();
+    const { rerender } = await renderAsync(OversiktInnholdForSykmeldt());
+    await user.click(screen.getByRole("button", beOmPlanButton));
+    await screen.findByRole("alert");
+
+    // Another refresh shows a receipt without a new action from the user.
+    mockHentSykmeldtPlanoversikt.mockResolvedValue(
+      planoversiktWith(withoutPlan(sent)),
+    );
+    rerender(await OversiktInnholdForSykmeldt());
+
+    expect(
+      screen.getByText(
+        "Varsel sendt til lederen din 22. januar 2025 kl. 13:33",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body).toHaveFocus();
   });
 });

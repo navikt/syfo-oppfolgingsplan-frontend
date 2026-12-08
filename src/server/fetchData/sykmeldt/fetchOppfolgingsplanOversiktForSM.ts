@@ -48,7 +48,10 @@ export async function fetchOppfolgingsplanOversiktForSM(): Promise<Oppfolgingspl
       parseDemoScenario(cookieStore.get(DEMO_SCENARIO_COOKIE)?.value),
     );
     await simulateBackendDelay();
-    return getMockDataForScenarioSM(scenario);
+    const { withDemoForesporslerOmPlan } = await import(
+      "../mockData/demoForesporselOmPlan"
+    );
+    return await withDemoForesporslerOmPlan(getMockDataForScenarioSM(scenario));
   }
 
   return await tokenXFetchGet({
