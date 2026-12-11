@@ -32,7 +32,7 @@
     "@tanstack/react-form": "^1.33.6",
     "dayjs": "^1.11.23",
     "nanoid": "^6.0.2",
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "react": "^19.3.1",
