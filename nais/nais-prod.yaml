@@ -74,4 +74,4 @@ spec:
         - application: flaggskipet
         - application: lumi-api
         - application: nav-dekoratoren
-          namespace: personbruker
+          namespace: navno
