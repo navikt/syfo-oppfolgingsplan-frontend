@@ -10,6 +10,5 @@ export const tildelingsgruppeSchema = z.enum([
 export type Tildelingsgruppe = z.infer<typeof tildelingsgruppeSchema>;
 
 export type TiltakspakkeContext = {
-  /** Tiltakspakke 2: dialogmøte info, gated by its own toggle. */
   isDialogmoteTiltakspakkeActive: boolean;
 };

@@ -67,8 +67,6 @@ spec:
       value: http://flaggskipet
     - name: FLAGGSKIPET_CLIENT_ID
       value: "prod-gcp:team-esyfo:flaggskipet"
-    - name: TILTAKSPAKKE_2_FEATURE_TOGGLE
-      value: 'false'
   accessPolicy:
     outbound:
       rules:

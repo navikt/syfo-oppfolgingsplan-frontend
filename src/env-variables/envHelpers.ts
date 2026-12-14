@@ -4,11 +4,6 @@ export const isLocalOrDemo =
   process.env.NEXT_PUBLIC_RUNTIME_ENVIRONMENT === "local" ||
   process.env.NEXT_PUBLIC_RUNTIME_ENVIRONMENT === "demo";
 
-/** Release toggle for the tiltakspakke 2 dialogmøte information. */
-export function isDialogmoteTiltakspakkeFeatureToggleEnabled(): boolean {
-  return process.env.TILTAKSPAKKE_2_FEATURE_TOGGLE === "true";
-}
-
 export function throwEnvSchemaParsingError(e: unknown): never {
   if (e instanceof z.ZodError) {
     throw new Error(
