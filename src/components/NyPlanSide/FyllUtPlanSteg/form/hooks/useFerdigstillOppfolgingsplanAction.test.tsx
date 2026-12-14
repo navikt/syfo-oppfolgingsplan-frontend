@@ -1,35 +1,16 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import {
-  Activity,
-  StrictMode,
-  Suspense,
-  startTransition,
-  use,
-  useState,
-} from "react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { getAGAktivPlanNyligOpprettetHref } from "@/common/route-hrefs";
 import { ferdigstillPlanServerAction } from "@/server/actions/ferdigstillPlan";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
 import useFerdigstillOppfolgingsplanAction, {
   type FerdigstillPlanActionPayload,
 } from "./useFerdigstillOppfolgingsplanAction";
 
-const { push, params } = vi.hoisted(() => ({
-  push: vi.fn(),
+const { params } = vi.hoisted(() => ({
   params: { narmesteLederId: "leader-a" },
 }));
 vi.mock("next/navigation", () => ({
   useParams: () => params,
-  useRouter: () => ({ push }),
 }));
 vi.mock("@/server/actions/ferdigstillPlan", () => ({
   ferdigstillPlanServerAction: vi.fn(),
@@ -53,206 +34,62 @@ const payload: FerdigstillPlanActionPayload = {
   evalueringPaaminnelse: false,
 };
 
-function SlowDestination({
-  destinationReady,
-}: {
-  destinationReady: Promise<void>;
-}) {
-  use(destinationReady);
-  return <p>Other page</p>;
-}
+// The server action redirects on success, so in the browser the promise
+// does not resolve with a result. React entangles pending actions across
+// roots, so every such promise is settled after each test.
+const settlePending: Array<() => void> = [];
+const pendingUntilRedirect = () =>
+  new Promise<FetchUpdateResult>((resolve) => {
+    settlePending.push(() => resolve({ error: null }));
+  });
 
-function SaveWizard() {
-  const { startFerdigstillPlanAction } = useFerdigstillOppfolgingsplanAction();
-  return (
-    <button onClick={() => startFerdigstillPlanAction(payload)} type="button">
-      Save
-    </button>
-  );
-}
-
-function LeaveWizardApp({
-  destinationReady,
-}: {
-  destinationReady: Promise<void>;
-}) {
-  const [leftWizard, setLeftWizard] = useState(false);
-  return (
-    <>
-      <button
-        onClick={() => startTransition(() => setLeftWizard(true))}
-        type="button"
-      >
-        Leave
-      </button>
-      <Suspense fallback={<p>Loading</p>}>
-        {leftWizard ? (
-          <SlowDestination destinationReady={destinationReady} />
-        ) : (
-          <SaveWizard />
-        )}
-      </Suspense>
-    </>
-  );
-}
-
-describe("confirmed plan creation", () => {
+describe("ferdigstilling av plan", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     params.narmesteLederId = "leader-a";
-    action.mockResolvedValue({ error: null });
   });
-  afterEach(cleanup);
+  afterEach(async () => {
+    await act(async () => {
+      for (const settle of settlePending.splice(0)) settle();
+    });
+    cleanup();
+  });
 
-  test("navigates only after the response and ignores duplicate submissions", async () => {
-    let complete!: (result: FetchUpdateResult) => void;
-    action.mockReturnValue(
-      new Promise((resolve) => {
-        complete = resolve;
-      }),
-    );
+  test("ignores duplicate submissions while the save is pending", async () => {
+    action.mockReturnValue(pendingUntilRedirect());
     const { result } = renderHook(() => useFerdigstillOppfolgingsplanAction());
     act(() => {
       result.current.startFerdigstillPlanAction(payload);
       result.current.startFerdigstillPlanAction(payload);
     });
-    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    expect(push).not.toHaveBeenCalled();
-    expect(result.current.isPendingFerdigstillPlan).toBe(true);
-
-    await act(async () => complete({ error: null }));
-    expect(push).toHaveBeenCalledExactlyOnceWith(
-      getAGAktivPlanNyligOpprettetHref("leader-a"),
+    await waitFor(() =>
+      expect(result.current.isPendingFerdigstillPlan).toBe(true),
     );
     act(() => result.current.startFerdigstillPlanAction(payload));
     expect(action).toHaveBeenCalledTimes(1);
   });
 
-  test("keeps errors visible, does not navigate and permits a real retry", async () => {
+  test("keeps errors visible and permits a retry", async () => {
     const error = { type: "FETCH_NETWORK_ERROR" } as const;
     action.mockResolvedValueOnce({ error });
+    action.mockReturnValueOnce(pendingUntilRedirect());
     const { result } = renderHook(() => useFerdigstillOppfolgingsplanAction());
     await act(async () => result.current.startFerdigstillPlanAction(payload));
     expect(result.current.error).toEqual(error);
-    expect(push).not.toHaveBeenCalled();
     await act(async () => result.current.startFerdigstillPlanAction(payload));
     expect(action).toHaveBeenCalledTimes(2);
-    expect(result.current.error).toBeNull();
-    expect(push).toHaveBeenCalledExactlyOnceWith(
-      getAGAktivPlanNyligOpprettetHref("leader-a"),
-    );
   });
 
-  test("captures the payload and leader context before awaiting the response", async () => {
-    let complete!: (result: FetchUpdateResult) => void;
-    action.mockReturnValue(
-      new Promise((resolve) => {
-        complete = resolve;
-      }),
-    );
+  test("sends the leader and payload from the moment of submission", async () => {
+    action.mockReturnValue(pendingUntilRedirect());
     const { result, rerender } = renderHook(() =>
       useFerdigstillOppfolgingsplanAction(),
     );
-    const submittedPayload = { ...payload, evalueringPaaminnelse: true };
-    act(() => result.current.startFerdigstillPlanAction(submittedPayload));
-    await waitFor(() => expect(action).toHaveBeenCalledOnce());
-    submittedPayload.evalueringPaaminnelse = false;
+    act(() => result.current.startFerdigstillPlanAction(payload));
     params.narmesteLederId = "leader-b";
     rerender();
-    await act(async () => complete({ error: null }));
-    expect(action).toHaveBeenCalledExactlyOnceWith(
-      "leader-a",
-      submittedPayload,
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledExactlyOnceWith("leader-a", payload),
     );
-    expect(push).not.toHaveBeenCalled();
-    await act(async () => result.current.startFerdigstillPlanAction(payload));
-    expect(action).toHaveBeenCalledTimes(2);
-    expect(action).toHaveBeenLastCalledWith("leader-b", payload);
-    expect(push).toHaveBeenCalledExactlyOnceWith(
-      getAGAktivPlanNyligOpprettetHref("leader-b"),
-    );
-  });
-
-  test("does not navigate when a save completes after the wizard unmounts", async () => {
-    let complete!: (result: FetchUpdateResult) => void;
-    action.mockReturnValue(
-      new Promise((resolve) => {
-        complete = resolve;
-      }),
-    );
-    const { result, unmount } = renderHook(() =>
-      useFerdigstillOppfolgingsplanAction(),
-    );
-    act(() => result.current.startFerdigstillPlanAction(payload));
-    await waitFor(() => expect(action).toHaveBeenCalledOnce());
-
-    unmount();
-    await act(async () => complete({ error: null }));
-
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  test("does not resume an old submission's navigation when a cached wizard becomes visible again", async () => {
-    let complete!: (result: FetchUpdateResult) => void;
-    action.mockReturnValueOnce(
-      new Promise((resolve) => {
-        complete = resolve;
-      }),
-    );
-    let visible = true;
-    const { result, rerender } = renderHook(
-      () => useFerdigstillOppfolgingsplanAction(),
-      {
-        wrapper: ({ children }) => (
-          <StrictMode>
-            <Activity mode={visible ? "visible" : "hidden"}>
-              {children}
-            </Activity>
-          </StrictMode>
-        ),
-      },
-    );
-    act(() => result.current.startFerdigstillPlanAction(payload));
-    await waitFor(() => expect(action).toHaveBeenCalledOnce());
-    visible = false;
-    rerender();
-    visible = true;
-    rerender();
-
-    await act(async () => complete({ error: null }));
-    expect(push).not.toHaveBeenCalled();
-
-    // A fresh submission still works after returning; StrictMode does not
-    // permanently invalidate this wizard's lifetime.
-    await act(async () => result.current.startFerdigstillPlanAction(payload));
-    expect(action).toHaveBeenCalledTimes(2);
-    expect(push).toHaveBeenCalledExactlyOnceWith(
-      getAGAktivPlanNyligOpprettetHref("leader-a"),
-    );
-  });
-
-  test("does not override a newer navigation while its destination is still loading", async () => {
-    let completeSave!: (result: FetchUpdateResult) => void;
-    action.mockReturnValueOnce(
-      new Promise((resolve) => {
-        completeSave = resolve;
-      }),
-    );
-    let completeNavigation!: () => void;
-    const destinationReady = new Promise<void>((resolve) => {
-      completeNavigation = resolve;
-    });
-    render(<LeaveWizardApp destinationReady={destinationReady} />);
-    fireEvent.click(screen.getByText("Save"));
-    await waitFor(() => expect(action).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByText("Leave"));
-    // React keeps the old screen mounted while the new route is loading.
-    expect(screen.getByText("Save")).toBeVisible();
-
-    await act(async () => completeSave({ error: null }));
-    expect(push).not.toHaveBeenCalled();
-    await act(async () => completeNavigation());
-    expect(screen.getByText("Other page")).toBeVisible();
-    expect(push).not.toHaveBeenCalled();
   });
 });

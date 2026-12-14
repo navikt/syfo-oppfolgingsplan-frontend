@@ -65,7 +65,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@navikt/next-logger", "next-logger", "pino"],
   experimental: {
     optimizePackageImports: ["@navikt/ds-react", "@navikt/aksel-icons"],
+    agentUpgrade: false,
   },
+  agentRules: false,
 };
 
 module.exports = nextConfig;

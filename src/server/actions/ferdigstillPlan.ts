@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type z from "zod";
 import { getEndpointOppfolgingsplanerForAG } from "@/common/backend-endpoints";
-import { getAGAktivPlanHref, getAGOversiktHref } from "@/common/route-hrefs";
+import {
+  getAGAktivPlanNyligOpprettetHref,
+  getAGOversiktHref,
+} from "@/common/route-hrefs";
 import { RuntimeErrorEvent } from "@/common/runtimeErrorEvent";
 import { isLocalOrDemo } from "@/env-variables/envHelpers";
 import { createFormSnapshot } from "@/utils/FormSnapshot/createFormSnapshot";
@@ -26,7 +30,7 @@ export async function ferdigstillPlanServerAction(
   if (isLocalOrDemo) {
     await simulateBackendDelay();
 
-    return { error: null };
+    return redirect(getAGAktivPlanNyligOpprettetHref(narmesteLederId));
   }
 
   // Input validation
@@ -81,12 +85,13 @@ export async function ferdigstillPlanServerAction(
     },
   });
 
-  if (!fetchResult.error) {
-    // The client now navigates after receiving confirmation. Invalidate visited
-    // pages so its router cannot reuse an overview or active plan from before saving.
-    // This also refreshes the current server page before the client navigates.
-    revalidatePath(getAGAktivPlanHref(narmesteLederId));
-    revalidatePath(getAGOversiktHref(narmesteLederId));
+  if (fetchResult.error) {
+    return fetchResult;
   }
-  return fetchResult;
+
+  // Navigate with a server redirect, not from the client. If a deploy happened
+  // while the page was open, Next does a full reload of the redirect target;
+  // without a redirect it reloads /ny-plan, whose draft is now deleted (#1206).
+  revalidatePath(getAGOversiktHref(narmesteLederId));
+  return redirect(getAGAktivPlanNyligOpprettetHref(narmesteLederId));
 }
