@@ -43,7 +43,7 @@ const pendingUntilRedirect = () =>
     settlePending.push(() => resolve({ error: null }));
   });
 
-describe("ferdigstilling av plan", () => {
+describe("confirmed plan creation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     params.narmesteLederId = "leader-a";

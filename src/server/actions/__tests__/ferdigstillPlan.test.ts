@@ -85,7 +85,7 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
 
   // Regression for #1206: after a deploy, Next reloads the redirect target
   // instead of the current page only when the server redirects.
-  test("redirecter fra serveren til aktiv plan med kvittering etter lagring", async () => {
+  test("redirects from the server to active plan with receipt after saving", async () => {
     await expect(
       ferdigstillPlanServerAction("narmeste-leder-id", {
         formValues,
@@ -101,7 +101,7 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/narmeste-leder-id");
   });
 
-  test("stopper før backend og logger én bounded feil ved ugyldig leder-ID", async () => {
+  test("stops before backend and logs a bounded error with invalid leader-ID", async () => {
     const result = await ferdigstillPlanServerAction("   ", {
       formValues,
       evalueringsDatoIsoString: formValues.evalueringsDato,
@@ -145,7 +145,7 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  test("logger trygg Zod-diagnostikk uten avvist payload", async () => {
+  test("logs a safe Zod-diagnostic without rejected payload", async () => {
     await ferdigstillPlanServerAction("narmeste-leder-id", {
       formValues,
       evalueringsDatoIsoString: "12345678901-sensitive-canary",
