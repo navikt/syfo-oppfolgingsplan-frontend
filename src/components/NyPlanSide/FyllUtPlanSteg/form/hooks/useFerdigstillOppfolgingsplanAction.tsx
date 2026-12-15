@@ -1,6 +1,5 @@
-import { useParams, useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef } from "react";
-import { getAGAktivPlanNyligOpprettetHref } from "@/common/route-hrefs";
+import { useParams } from "next/navigation";
+import { startTransition, useActionState, useRef } from "react";
 import type { FerdigstillPlanActionPayload } from "@/server/actions/FerdigstillPlanAction";
 import { ferdigstillPlanServerAction } from "@/server/actions/ferdigstillPlan";
 import type { FetchUpdateResult } from "@/server/tokenXFetch/FetchResult";
@@ -12,86 +11,39 @@ type Submission = {
   payload: FerdigstillPlanActionPayload;
 };
 
-type SubmissionResult = FetchUpdateResult & {
-  completedSubmission: Submission | null;
-};
-
 export default function useFerdigstillOppfolgingsplanAction() {
   const { narmesteLederId } = useParams<{ narmesteLederId: string }>();
-  const { push } = useRouter();
-  const activeSubmission = useRef<Submission | null>(null);
+  const isSubmitting = useRef(false);
 
-  useEffect(() => {
-    return () => {
-      // A save may finish after the user leaves. Do not let its response
-      // navigate a different or newly mounted wizard.
-      if (activeSubmission.current?.narmesteLederId === narmesteLederId) {
-        activeSubmission.current = null;
-      }
-    };
-  }, [narmesteLederId]);
+  const initialFerdigstillState: FetchUpdateResult = { error: null };
 
-  const initialFerdigstillState: SubmissionResult = {
-    error: null,
-    completedSubmission: null,
-  };
+  const [{ error }, ferdigstillPlanAction, isPendingFerdigstillPlan] =
+    useActionState(innerFerdigstillPlanAction, initialFerdigstillState);
 
-  const [
-    { error, completedSubmission },
-    ferdigstillPlanAction,
-    isPendingFerdigstillPlan,
-  ] = useActionState(innerFerdigstillPlanAction, initialFerdigstillState);
-
-  useEffect(() => {
-    // Wait for React to commit the result. A newer, still-loading navigation
-    // may keep this wizard mounted after the save has already finished.
-    if (
-      completedSubmission &&
-      activeSubmission.current === completedSubmission
-    ) {
-      push(
-        getAGAktivPlanNyligOpprettetHref(completedSubmission.narmesteLederId),
-      );
-    }
-  }, [completedSubmission, push]);
-
+  // On success the server action redirects to the active plan and the
+  // promise rejects with Next's redirect error, so the lock stays until the
+  // wizard unmounts. Only a returned error permits a retry.
   async function innerFerdigstillPlanAction(
-    _previousState: SubmissionResult,
+    _previousState: FetchUpdateResult,
     submission: Submission,
-  ): Promise<SubmissionResult> {
-    let result: FetchUpdateResult;
-    try {
-      result = await ferdigstillPlanServerAction(
-        submission.narmesteLederId,
-        submission.payload,
-      );
-    } catch (error) {
-      if (activeSubmission.current === submission) {
-        activeSubmission.current = null;
-      }
-      throw error;
-    }
+  ): Promise<FetchUpdateResult> {
+    const result = await ferdigstillPlanServerAction(
+      submission.narmesteLederId,
+      submission.payload,
+    );
     if (result.error) {
-      if (activeSubmission.current === submission) {
-        activeSubmission.current = null;
-      }
-      return { ...result, completedSubmission: null };
+      isSubmitting.current = false;
     }
-
-    return { ...result, completedSubmission: submission };
+    return result;
   }
 
   function startFerdigstillPlanAction(payload: FerdigstillPlanActionPayload) {
-    // React action queues allow repeated dispatches. Lock synchronously and
-    // keep the lock after success until navigation unmounts the wizard.
-    if (activeSubmission.current) return;
-    const submission: Submission = {
-      narmesteLederId,
-      payload,
-    };
-    activeSubmission.current = submission;
+    // React action queues allow repeated dispatches. Lock synchronously so a
+    // double click cannot create two plans.
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
     startTransition(() => {
-      ferdigstillPlanAction(submission);
+      ferdigstillPlanAction({ narmesteLederId, payload });
     });
   }
 

@@ -1,5 +1,6 @@
 import { logger } from "@navikt/next-logger";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   getRuntimeErrorOperation,
@@ -25,7 +26,10 @@ vi.mock("@/server/tokenXFetch/tokenXFetchUpdate", () => ({
   tokenXFetchUpdate: tokenXFetchUpdateMock,
 }));
 vi.mock("next/navigation", () => ({
-  redirect: vi.fn(),
+  // Like Next, redirect() ends the action by throwing.
+  redirect: vi.fn((href: string) => {
+    throw new Error(`NEXT_REDIRECT ${href}`);
+  }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -61,17 +65,14 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
     ["Ja", true],
     ["Nei", false],
   ] as const)("sender valgt %s i FormSnapshot", async (_label, value) => {
-    const result = await ferdigstillPlanServerAction("narmeste-leder-id", {
-      formValues,
-      evalueringsDatoIsoString: formValues.evalueringsDato,
-      includeIkkeMedvirketBegrunnelseFieldInFormSnapshot: false,
-      evalueringPaaminnelse: value,
-    });
-    expect(result).toEqual({ error: null });
-    expect(revalidatePath).toHaveBeenCalledWith(
-      "/narmeste-leder-id/aktiv-plan",
-    );
-    expect(revalidatePath).toHaveBeenCalledWith("/narmeste-leder-id");
+    await expect(
+      ferdigstillPlanServerAction("narmeste-leder-id", {
+        formValues,
+        evalueringsDatoIsoString: formValues.evalueringsDato,
+        includeIkkeMedvirketBegrunnelseFieldInFormSnapshot: false,
+        evalueringPaaminnelse: value,
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(tokenXFetchUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -82,7 +83,25 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
     );
   });
 
-  test("stopper før backend og logger én bounded feil ved ugyldig leder-ID", async () => {
+  // Regression for #1206: after a deploy, Next reloads the redirect target
+  // instead of the current page only when the server redirects.
+  test("redirects from the server to active plan with receipt after saving", async () => {
+    await expect(
+      ferdigstillPlanServerAction("narmeste-leder-id", {
+        formValues,
+        evalueringsDatoIsoString: formValues.evalueringsDato,
+        includeIkkeMedvirketBegrunnelseFieldInFormSnapshot: false,
+        evalueringPaaminnelse: false,
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(
+      "/narmeste-leder-id/aktiv-plan?nyligOpprettet=true",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/narmeste-leder-id");
+  });
+
+  test("stops before backend and logs a bounded error with invalid leader-ID", async () => {
     const result = await ferdigstillPlanServerAction("   ", {
       formValues,
       evalueringsDatoIsoString: formValues.evalueringsDato,
@@ -123,9 +142,10 @@ describe("ferdigstillPlanServerAction evalueringspåminnelse", () => {
     ).resolves.toEqual(failure);
     expect(logger.info).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
-  test("logger trygg Zod-diagnostikk uten avvist payload", async () => {
+  test("logs a safe Zod-diagnostic without rejected payload", async () => {
     await ferdigstillPlanServerAction("narmeste-leder-id", {
       formValues,
       evalueringsDatoIsoString: "12345678901-sensitive-canary",
