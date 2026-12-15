@@ -40,7 +40,7 @@ on:
     - name: Velg Dependabot-PR
       # Den delte delen leser outputs fra steget med id select.
       id: select
-      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@d4269132a502486fd9389a71081c0480dd3cf12f # v1.7.0
+      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@b013c8a0e318213caacb4d123ea3ceb19c4545f5 # v1.8.0
       with:
         pr-number: ${{ github.event.inputs.pr-number }}
         instruction: ${{ github.event.inputs.instruction }}
@@ -82,15 +82,16 @@ network:
 
 # Velgeren, jobbene, verktøyene, safe-outputs og den felles prompten.
 imports:
-  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@d4269132a502486fd9389a71081c0480dd3cf12f # v1.7.0
+  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@b013c8a0e318213caacb4d123ea3ceb19c4545f5 # v1.8.0
     with:
       ci-start: automatic
 ---
 
 ## Bygg og verifiser
 
-- Avhengighetene er allerede installert i `node_modules`. Ikke kjør
-  `pnpm install`.
+- Bruk avhengighetene som workflowen installerte i `node_modules`. Hvis
+  installasjonen ble hoppet over eller feilet, oppgi hvilke kontroller du
+  ikke kunne kjøre. Ikke kjør `pnpm install`.
 - Generer rutetypene til Next.js med `node_modules/.bin/next typegen`.
 - Kjør `node_modules/.bin/tsc --noEmit`, `node_modules/.bin/biome check .`
   og `node_modules/.bin/vitest run`. `next build` krever miljøvariabler og
