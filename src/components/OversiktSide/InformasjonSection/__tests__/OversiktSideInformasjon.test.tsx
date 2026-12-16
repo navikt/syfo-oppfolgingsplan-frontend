@@ -28,7 +28,10 @@ describe("OversiktSideInformasjon", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Det beste er at du og den ansatte lager en oppfølgingsplan sammen. Du har ansvaret samtidig som den ansatte også har et eget ansvar til å bidra.",
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent ===
+            "Det beste er at du og den ansatte lager en oppfølgingsplan sammen. Du har ansvaret samtidig som den ansatte også har et eget ansvar til å bidra. Bruk samtaleguiden (åpner i ny fane) for å få gode tips og veiledning til samtalen med den ansatte.",
       ),
     ).toBeInTheDocument();
     expect(

@@ -15,13 +15,10 @@ export default function VeiledningInnhold() {
         illustrationSrc={CHAT_BUBBLE_SVG}
         heading="Samarbeid med den ansatte"
       >
-        <BodyLong spacing>
+        <BodyLong>
           Det beste er at du og den ansatte lager en oppfølgingsplan sammen. Du
           har ansvaret samtidig som den ansatte også har et eget ansvar til å
-          bidra.
-        </BodyLong>
-        <BodyLong>
-          Bruk{" "}
+          bidra. Bruk{" "}
           <Link href={SAMTALEGUIDE_URL} target="_blank" inlineText>
             samtaleguiden (åpner i ny fane)
           </Link>{" "}
