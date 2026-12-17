@@ -21,12 +21,14 @@ interface Props {
   lagretUtkastPromise: Promise<ConvertedLagretUtkastResponse>;
   tiltakspakkePromise: Promise<TiltakspakkeContext>;
   showDialogmoteInfo: boolean;
+  employeeName: string;
 }
 
 export default function LagPlanVeiviser({
   lagretUtkastPromise,
   tiltakspakkePromise,
   showDialogmoteInfo,
+  employeeName,
 }: Props) {
   const { userHasEditAccess, utkast } = use(lagretUtkastPromise);
   const { isDialogmoteTiltakspakkeActive } = use(tiltakspakkePromise);
@@ -94,6 +96,7 @@ export default function LagPlanVeiviser({
           onGoBack={goBackToFyllUtPlanSteg}
           onFerdigstillPlanClick={handleFerdigstillPlan}
           ferdigstillPlanError={ferdigstillPlanError}
+          employeeName={employeeName}
         />
       </Activity>
     </section>

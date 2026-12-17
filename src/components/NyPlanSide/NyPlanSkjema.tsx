@@ -6,7 +6,9 @@ export default async function NyPlanSkjema({
   lagretUtkastPromise,
   tiltakspakkePromise,
   hasNoPlansInVirksomhetPromise,
+  employeeName,
 }: {
+  employeeName: string;
   lagretUtkastPromise: Promise<ConvertedLagretUtkastResponse>;
   tiltakspakkePromise: Promise<TiltakspakkeContext>;
   hasNoPlansInVirksomhetPromise: Promise<boolean>;
@@ -21,6 +23,7 @@ export default async function NyPlanSkjema({
       lagretUtkastPromise={lagretUtkastPromise}
       tiltakspakkePromise={tiltakspakkePromise}
       showDialogmoteInfo={showDialogmoteInfo}
+      employeeName={employeeName}
     />
   );
 }

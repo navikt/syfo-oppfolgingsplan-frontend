@@ -61,6 +61,7 @@ export async function renderLagPlanVeiviserComponent(
     lagretUtkastPromise,
     tiltakspakkePromise,
     hasNoPlansInVirksomhetPromise: Promise.resolve(hasNoPlansInVirksomhet),
+    employeeName: "Kreativ Hatt",
   });
 
   await act(async () => {

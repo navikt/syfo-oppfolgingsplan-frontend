@@ -14,6 +14,7 @@ interface Props {
   onGoBack: () => void;
   onFerdigstillPlanClick: () => void;
   ferdigstillPlanError: FetchResultError | null;
+  employeeName: string;
 }
 
 const OppsummeringSteg = withForm({
@@ -25,6 +26,7 @@ const OppsummeringSteg = withForm({
     onGoBack,
     onFerdigstillPlanClick,
     ferdigstillPlanError,
+    employeeName,
   }) => {
     return (
       <section>
@@ -33,7 +35,8 @@ const OppsummeringSteg = withForm({
         </Heading>
 
         <BodyLong spacing>
-          Se over at alt stemmer, og del planen med den ansatte når du er klar.
+          Se over at alt stemmer, og at planen gjelder riktig person. Planen
+          deles med {employeeName} når du ferdigstiller den.
         </BodyLong>
 
         <form.Subscribe selector={(state) => state.values}>
@@ -49,7 +52,10 @@ const OppsummeringSteg = withForm({
           )}
         </form.Subscribe>
 
-        <NarDuFerdigstillerPlanenAlert className="mb-12" />
+        <NarDuFerdigstillerPlanenAlert
+          className="mb-12"
+          employeeName={employeeName}
+        />
 
         <OppsummeringButtons
           isPendingFerdigstill={isPendingFerdigstillPlan}
