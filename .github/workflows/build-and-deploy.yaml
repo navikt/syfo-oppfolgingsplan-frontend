@@ -24,5 +24,5 @@ jobs:
     with:
       app: syfo-oppfolgingsplan-frontend
       base-path: /syk/oppfolgingsplan
-      node-version: 24.x
+      node-version: "26"
       deploy-dev: ${{ github.event_name == 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
