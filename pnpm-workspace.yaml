@@ -6,3 +6,14 @@ allowBuilds:
 
 minimumReleaseAge: 4320
 blockExoticSubdeps: true
+
+# GitHub Packages omits optional peer metadata for @nais/apm 0.7.5.
+# Restore the upstream declaration for the routers this Next.js app does not use.
+# https://github.com/nais/apm/blob/apm-v0.7.5/package.json#L71-L76
+packageExtensions:
+  "@nais/apm@0.7.5":
+    peerDependenciesMeta:
+      react-router:
+        optional: true
+      react-router-dom:
+        optional: true
