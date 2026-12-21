@@ -1,9 +1,11 @@
-import { BodyLong, InlineMessage, LocalAlert, VStack } from "@navikt/ds-react";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
+import { BodyLong, InlineMessage, VStack } from "@navikt/ds-react";
 import {
-  LocalAlertContent,
-  LocalAlertHeader,
-  LocalAlertTitle,
-} from "@navikt/ds-react/LocalAlert";
+  InfoCard,
+  InfoCardContent,
+  InfoCardHeader,
+  InfoCardTitle,
+} from "@navikt/ds-react/InfoCard";
 import type { ReactNode } from "react";
 import {
   getSMAktivPlanHref,
@@ -67,13 +69,13 @@ function SykmeldtPlanListe({
   return (
     <section className="mb-8">
       {gjeldende.length === 0 && (
-        <IngenAktivPlanAlert
+        <IngenAktivPlanInfoCard
           title="Du har ikke en aktiv oppfølgingsplan"
           className="mb-8"
         >
           Dersom du og lederen din ikke har laget en plan ennå, kan du be om at
           dere gjør det sammen.
-        </IngenAktivPlanAlert>
+        </IngenAktivPlanInfoCard>
       )}
       {gjeldende.length > 0 && (
         <PlanListeDel>
@@ -160,7 +162,7 @@ function GjeldendeContent({
     : "Du har ikke en aktiv oppfølgingsplan";
 
   return (
-    <IngenAktivPlanAlert title={title}>
+    <IngenAktivPlanInfoCard title={title}>
       {foresporselOmPlan ? (
         <IngenAktivPlanForesporsel
           organisasjonsnummer={organization.orgNumber}
@@ -171,7 +173,7 @@ function GjeldendeContent({
       ) : (
         "Dersom du og lederen din ikke har laget en plan ennå, kan du be om at dere gjør det sammen."
       )}
-    </IngenAktivPlanAlert>
+    </IngenAktivPlanInfoCard>
   );
 }
 
@@ -205,7 +207,7 @@ function IngenAktivPlanForesporsel({
   );
 }
 
-function IngenAktivPlanAlert({
+function IngenAktivPlanInfoCard({
   title,
   className,
   children,
@@ -215,19 +217,11 @@ function IngenAktivPlanAlert({
   children: ReactNode;
 }) {
   return (
-    // Shown on page load, so it is neither an announced alert nor a landmark.
-    // role="none" survives the server-to-client props; undefined would be
-    // dropped there, and LocalAlert would fall back to role="alert".
-    <LocalAlert
-      status="announcement"
-      as="div"
-      role="none"
-      className={className}
-    >
-      <LocalAlertHeader>
-        <LocalAlertTitle as="h3">{title}</LocalAlertTitle>
-      </LocalAlertHeader>
-      <LocalAlertContent>{children}</LocalAlertContent>
-    </LocalAlert>
+    <InfoCard data-color="info" className={className}>
+      <InfoCardHeader icon={<InformationSquareIcon aria-hidden />}>
+        <InfoCardTitle as="h3">{title}</InfoCardTitle>
+      </InfoCardHeader>
+      <InfoCardContent>{children}</InfoCardContent>
+    </InfoCard>
   );
 }
