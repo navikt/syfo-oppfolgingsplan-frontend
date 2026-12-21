@@ -387,11 +387,13 @@ describe("OversiktInnholdForSykmeldt – be lederen om en oppfølgingsplan", () 
 
     await renderAsync(OversiktInnholdForSykmeldt());
 
-    expect(
-      screen.getByRole("heading", {
-        name: /Du har ikke en aktiv oppfølgingsplan$/,
-      }),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      name: /Du har ikke en aktiv oppfølgingsplan$/,
+    });
+    expect(heading.closest("[data-color]")).toHaveAttribute(
+      "data-color",
+      "info",
+    );
     expect(
       screen.getByText(
         "Du har ingen oppfølgingsplan på denne siden. Hvis du mener det er behov for å lage en plan nå, kan du be lederen din om å begynne på en oppfølgingsplan. Når du trykker på knappen nedenfor, sendes et varsel til lederen din.",
