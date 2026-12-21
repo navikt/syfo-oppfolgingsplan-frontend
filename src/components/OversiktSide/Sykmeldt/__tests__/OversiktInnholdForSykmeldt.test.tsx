@@ -680,7 +680,9 @@ describe("OversiktInnholdForSykmeldt – be lederen om en oppfølgingsplan", () 
         expect(await screen.findByRole("alert")).toHaveTextContent(
           "Vi kunne ikke sende varselet til lederen din. Prøv igjen senere.",
         );
-        expect(screen.getByRole("button", beOmPlanButton)).toHaveFocus();
+        await waitFor(() =>
+          expect(screen.getByRole("button", beOmPlanButton)).toHaveFocus(),
+        );
       }
     } finally {
       // An unresolved async action would also hold back later tests' actions.
