@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@next/env": "^16.5.1",
+    "@next/env": "^16.5.3",
     "@opentelemetry/api": "^1.10.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
